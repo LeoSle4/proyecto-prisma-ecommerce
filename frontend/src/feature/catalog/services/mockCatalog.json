@@ -6,7 +6,9 @@
     "line": "FEMENINA",
     "category": "Blusas",
     "description": "Blusa fluida en satén suave con caída ligera y acabado perlado, ideal para salidas de noche o looks semiformales.",
-    "images": [],
+    "images": [
+      "https://i.pinimg.com/736x/93/93/c7/9393c7cd881cd60caa6c8a3a5b7f2476.jpg"
+    ],
     "variants": [
       {
         "id": 101,
@@ -38,7 +40,9 @@
     "line": "FEMENINA",
     "category": "Vestidos",
     "description": "Vestido midi en tejido rib elástico que se adapta a la silueta con abertura lateral discreta.",
-    "images": [],
+    "images": [
+      "https://i.pinimg.com/1200x/78/1f/65/781f653c8ecd9952cf9c25919c0cc2b4.jpg"
+    ],
     "variants": [
       {
         "id": 104,
@@ -63,7 +67,9 @@
     "line": "FEMENINA",
     "category": "Pantalones",
     "description": "Pantalón de tiro alto y pierna ancha confeccionado en mezcla fresca de lino para máxima comodidad.",
-    "images": [],
+    "images": [
+      "https://i.pinimg.com/1200x/f0/14/50/f01450f11b4fc939eeb6e03a8ec68914.jpg"
+    ],
     "variants": [
       {
         "id": 106,
@@ -95,7 +101,9 @@
     "line": "FEMENINA",
     "category": "Conjuntos",
     "description": "Set de dos piezas con chaleco entallado de botones y pantalón recto en tono azul hielo.",
-    "images": [],
+    "images": [
+      "https://i.pinimg.com/736x/c1/b1/cb/c1b1cb6c35a60c9f66b630b3e22512ff.jpg"
+    ],
     "variants": [
       {
         "id": 109,
@@ -120,7 +128,9 @@
     "line": "FEMENINA",
     "category": "Chompas",
     "description": "Chompa abierta tipo cárdigan en punto suave con botones nacarados.",
-    "images": [],
+    "images": [
+      "https://i.pinimg.com/1200x/0d/e9/b8/0de9b870a3d5ccdd2b72c41c5c30c4d1.jpg"
+    ],
     "variants": [
       {
         "id": 111,
@@ -138,7 +148,9 @@
     "line": "URBANA",
     "category": "Poleras",
     "description": "Polera con capucha en algodón franela pesado de corte oversize y bolsillo canguro.",
-    "images": [],
+    "images": [
+      "https://i.pinimg.com/736x/9b/fa/63/9bfa63ae9208e89cc8c95ed6900271a0.jpg"
+    ],
     "variants": [
       {
         "id": 201,
@@ -170,7 +182,9 @@
     "line": "URBANA",
     "category": "Polos",
     "description": "Polo urbano de corte cuadrado en jersey 20/1 peinado con cuello rib reforzado.",
-    "images": [],
+    "images": [
+      "https://i.pinimg.com/1200x/2f/ae/9a/2fae9a69d66ce286aea5db49404d85fe.jpg"
+    ],
     "variants": [
       {
         "id": 204,
@@ -202,7 +216,9 @@
     "line": "URBANA",
     "category": "Joggers",
     "description": "Pantalón jogger con múltiples bolsillos laterales con tapeta y ajuste elástico en tobillos.",
-    "images": [],
+    "images": [
+      "https://i.pinimg.com/1200x/a7/e1/85/a7e1851b8d75156d8e2f2fc48b6673fd.jpg"
+    ],
     "variants": [
       {
         "id": 207,
@@ -234,7 +250,9 @@
     "line": "URBANA",
     "category": "Casacas",
     "description": "Cortaviento ligero impermeable con detalles reflectivos y forro de malla transpirable.",
-    "images": [],
+    "images": [
+      "https://i.pinimg.com/1200x/e0/56/48/e056481895291b527c0a80640a535c63.jpg"
+    ],
     "variants": [
       {
         "id": 210,
@@ -259,7 +277,9 @@
     "line": "URBANA",
     "category": "Accesorios",
     "description": "Gorra de seis paneles en gabardina de algodón con visera curva y regulador metálico.",
-    "images": [],
+    "images": [
+      "https://i.pinimg.com/736x/12/27/a0/1227a08e80e2e6d724d1b7c88cb99bcf.jpg"
+    ],
     "variants": [
       {
         "id": 212,
@@ -277,7 +297,9 @@
     "line": "MASCOTAS",
     "category": "Ropa para mascotas",
     "description": "Abrigo polar suave con abertura para correa y ajuste cómodo en el pecho para días fríos.",
-    "images": [],
+    "images": [
+      "https://i.pinimg.com/1200x/6d/92/e2/6d92e2ad15d06c548230a8ddf1646b25.jpg"
+    ],
     "variants": [
       {
         "id": 301,
@@ -309,7 +331,9 @@
     "line": "MASCOTAS",
     "category": "Paseo",
     "description": "Arnés ergonómico de malla respirable con doble anillo de seguridad y bandas reflectivas.",
-    "images": [],
+    "images": [
+      "https://i.pinimg.com/736x/03/20/be/0320be162d035b8c0484c45901d84694.jpg"
+    ],
     "variants": [
       {
         "id": 304,
@@ -341,7 +365,9 @@
     "line": "MASCOTAS",
     "category": "Descanso",
     "description": "Cama circular de felpa larga ultra suave con base antideslizante y relleno hipoalergénico.",
-    "images": [],
+    "images": [
+      "https://i.pinimg.com/1200x/52/02/46/520246f1ec8bd80316b249b62bf0d21f.jpg"
+    ],
     "variants": [
       {
         "id": 307,
@@ -366,7 +392,9 @@
     "line": "MASCOTAS",
     "category": "Ropa para mascotas",
     "description": "Poncho ligero resistente al agua con broches fáciles en el pecho y tiras reflectivas.",
-    "images": [],
+    "images": [
+      "https://i.pinimg.com/1200x/a8/42/10/a842100e68bd34a3ec2e93fbd2d44527.jpg"
+    ],
     "variants": [
       {
         "id": 309,
