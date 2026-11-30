@@ -78,7 +78,13 @@ npm run dev
 
 Variables en `frontend/.env`:
 - `VITE_API_URL=http://localhost:3000`
-- `VITE_USE_MOCK=false` (pon `true` para trabajar sin backend con `mockCatalog.json`)
+- `VITE_WHATSAPP_NUMBER`: número real de atención, con código de país y sin `+`.
+
+El catálogo, carrito y pedidos usan exclusivamente la API. `VITE_USE_MOCK` ya no se utiliza.
+El carrito empieza vacío y persiste solo IDs y cantidades en `prisma_store_api_cart_v2`;
+no se importan carritos demo antiguos. Sin API disponible se muestra un error con reintento
+y se bloquea la confirmación, conservando la selección. Con `VITE_API_URL` vacío, Vite
+redirige `/api` a `localhost:3000` en desarrollo; Docker utiliza Nginx.
 
 ### Backend (`backend/`)
 

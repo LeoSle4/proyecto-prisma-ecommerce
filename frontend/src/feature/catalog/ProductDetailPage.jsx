@@ -7,7 +7,7 @@ import { SizeSelector } from '../../shared/components/SizeSelector';
 import { QuantitySelector } from '../../shared/components/QuantitySelector';
 import { ProductImage } from '../../shared/components/ProductImage';
 import { useCart } from '../../core/context/CartContext';
-import { STORE_CONTACT } from '../../shared/constants/storeLines';
+import { buildWhatsAppUrl } from '../../shared/constants/store';
 import { formatCurrency } from '../../shared/utils/formatters';
 import { catalogService } from './services/catalogService';
 
@@ -43,10 +43,12 @@ function ProductDetail({ slug }) {
 }
 
 function ProductPurchase({ product }) {
-  const { items, addItem, openCart } = useCart();
+  const { items, addItem, openCart, status } = useCart();
   const [variantId, setVariantId] = useState(null);
   const [quantity, setQuantity] = useState(1);
   const [error, setError] = useState('');
+  const [adding, setAdding] = useState(false);
+  const addingRef = useRef(false);
   const selectionRef = useRef(null);
   const variants = product.variants || [];
   const selected = variants.find((variant) => variant.id === variantId);
@@ -56,9 +58,10 @@ function ProductPurchase({ product }) {
   const effectiveQuantity = Math.min(quantity, Math.max(1, remaining));
   const price = selected?.salePrice ?? (variants.length ? Math.min(...variants.map((variant) => variant.salePrice)) : 0);
   const message = `Hola, quiero consultar por ${product.name}${selected ? `, talla ${selected.size}, color ${selected.color}` : ''}. ${window.location.href}`;
-  const whatsappUrl = `${STORE_CONTACT.whatsappUrl}?text=${encodeURIComponent(message)}`;
+  const whatsappUrl = buildWhatsAppUrl(message);
 
-  function handleAdd() {
+  async function handleAdd() {
+    if (addingRef.current) return;
     if (!selected) {
       setError('Elige una talla y color antes de agregar al carrito.');
       selectionRef.current?.querySelector('button:not(:disabled)')?.focus();
@@ -66,14 +69,22 @@ function ProductPurchase({ product }) {
       return;
     }
     if (remaining <= 0) return;
-    addItem(selected.id, effectiveQuantity);
+    addingRef.current = true;
+    setAdding(true);
+    const added = await addItem(selected.id, effectiveQuantity);
+    addingRef.current = false;
+    setAdding(false);
+    if (!added) {
+      setError('No se pudo agregar. Revisa la disponibilidad o vuelve a intentarlo.');
+      return;
+    }
     setError('');
     setQuantity(1);
     openCart();
   }
 
-  const buttonText = soldOut ? 'Agotado' : selected && remaining === 0 ? 'Máximo en el carrito' : 'Agregar al carrito';
-  const disabled = soldOut || Boolean(selected && remaining === 0);
+  const buttonText = adding ? 'Verificando...' : soldOut ? 'Agotado' : selected && remaining === 0 ? 'Máximo en el carrito' : 'Agregar al carrito';
+  const disabled = adding || status === 'loading' || soldOut || Boolean(selected && remaining === 0);
   return (
     <section className="max-w-6xl mx-auto pb-24 lg:pb-0 space-y-6">
       <Link to="/catalogo" className="btn btn-ghost min-h-11 px-3 text-sm">Volver al catálogo</Link>
@@ -101,7 +112,8 @@ function ProductPurchase({ product }) {
           </div>
           <div className="space-y-3">
             <button type="button" onClick={handleAdd} disabled={disabled} className="btn btn-primary btn-lg w-full"><ShoppingBag size={18} aria-hidden="true" />{buttonText}</button>
-            <a href={whatsappUrl} target="_blank" rel="noreferrer" className="btn btn-success btn-lg w-full min-h-11"><MessageCircle size={18} aria-hidden="true" />Consultar por WhatsApp</a>
+            {whatsappUrl ? <a href={whatsappUrl} target="_blank" rel="noreferrer" className="btn btn-success btn-lg w-full min-h-11"><MessageCircle size={18} aria-hidden="true" />Consultar por WhatsApp</a>
+              : <button type="button" disabled className="btn btn-success btn-lg w-full min-h-11">WhatsApp no disponible</button>}
           </div>
           <div className="border-t border-gray-200 pt-6 space-y-2"><h2 className="text-base font-semibold">Sobre este producto</h2><p className="text-sm text-gray-600 leading-relaxed">{product.description}</p></div>
         </div>

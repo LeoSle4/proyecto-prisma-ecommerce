@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { Loader2, MapPin, Phone, User } from 'lucide-react';
@@ -20,7 +20,11 @@ function generateRequestKey() {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) {
     return crypto.randomUUID();
   }
-  return `req-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
 function ChoiceChips({ legend, name, options, register, error }) {
@@ -53,8 +57,9 @@ function ChoiceChips({ legend, name, options, register, error }) {
 
 export function CheckoutPage() {
   const navigate = useNavigate();
-  const { items, subtotal, clear } = useCart();
+  const { items, subtotal, clear, status, error: cartError, canCheckout, refreshCart } = useCart();
   const toast = useToast();
+  useEffect(() => { void refreshCart(); }, [refreshCart]);
   const [submitError, setSubmitError] = useState(null);
 
   // One key per checkout session: a retry of the same order reuses it so the
@@ -84,6 +89,15 @@ export function CheckoutPage() {
     setSubmitError(null);
 
     try {
+      const checked = await refreshCart();
+      if (!checked || !checked.length || checked.some((item) => item.unavailable)) {
+        setSubmitError('Revisa tu carrito antes de confirmar el pedido.');
+        return;
+      }
+      if (checked.some((item, index) => item.quantity !== items[index]?.quantity || item.salePrice !== items[index]?.salePrice)) {
+        setSubmitError('La disponibilidad o el precio cambiaron. Revisa el resumen y confirma nuevamente.');
+        return;
+      }
       const order = await orderService.createOrder({
         customerName: values.customerName,
         customerPhone: values.customerPhone,
@@ -92,10 +106,9 @@ export function CheckoutPage() {
         deliveryScope: values.deliveryScope,
         requestedPaymentMethod: values.paymentMethod,
         requestKey: requestKeyRef.current,
-        items: items.map((item) => ({
+        items: checked.map((item) => ({
           variantId: item.variantId,
           quantity: item.quantity,
-          salePrice: item.salePrice,
         })),
       });
 
@@ -106,6 +119,7 @@ export function CheckoutPage() {
         state: { code: order.code },
       });
     } catch (error) {
+      if (error.status === 409 || error.status === 404) await refreshCart();
       const message = error?.message || 'No pudimos registrar tu pedido. Inténtalo nuevamente.';
       setSubmitError(message);
       toast.error(message);
@@ -123,7 +137,8 @@ export function CheckoutPage() {
         {/* Mobile: summary first (collapsible). Desktop: right column (5/12). */}
         <div className="order-first lg:order-last lg:col-span-5">
           <div className="lg:sticky lg:top-24">
-            <OrderSummary items={items} subtotal={subtotal} />
+            {status === 'ready' ? <OrderSummary items={items} subtotal={subtotal} />
+              : <p role="status" className="content-card">Verifica la disponibilidad para ver el resumen actualizado.</p>}
           </div>
         </div>
 
@@ -190,6 +205,9 @@ export function CheckoutPage() {
             error={errors.paymentMethod?.message}
           />
 
+          {status === 'loading' && <p role="status">Verificando disponibilidad...</p>}
+          {cartError && <div role="alert"><p>{cartError}</p><button type="button" className="btn btn-outline btn-lg" onClick={() => refreshCart()}>Reintentar</button></div>}
+          {status === 'ready' && !canCheckout && <p role="alert">Elimina del carrito los productos no disponibles.</p>}
           {submitError && (
             <p
               className="rounded-xl border border-rose-border bg-rose-soft p-3 text-sm text-rose"
@@ -203,8 +221,8 @@ export function CheckoutPage() {
             type="submit"
             size="lg"
             className="w-full"
-            disabled={isSubmitting}
-            aria-disabled={isSubmitting}
+            disabled={isSubmitting || !canCheckout}
+            aria-disabled={isSubmitting || !canCheckout}
           >
             {isSubmitting ? (
               <>
