@@ -36,6 +36,29 @@ export function getDemoCartItems() {
   ] : [];
 }
 
+function normalizeSearchText(value = '') {
+  return String(value)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function matchesSearchQuery(product, rawSearch) {
+  const normalizedQuery = normalizeSearchText(rawSearch);
+  if (!normalizedQuery) return true;
+
+  const tokens = normalizedQuery.split(' ').filter(Boolean);
+  const searchableText = normalizeSearchText(
+    [product.name, product.category, product.line, product.description]
+      .filter(Boolean)
+      .join(' '),
+  );
+
+  return tokens.every((token) => searchableText.includes(token));
+}
+
 export async function getProducts(filters = {}) {
   if (USE_MOCK) {
     await simulateNetworkDelay();
@@ -61,12 +84,7 @@ export async function getProducts(filters = {}) {
     }
 
     if (filters.search) {
-      const term = String(filters.search).toLowerCase().trim();
-      results = results.filter(
-        (product) =>
-          product.name.toLowerCase().includes(term) ||
-          product.category.toLowerCase().includes(term),
-      );
+      results = results.filter((product) => matchesSearchQuery(product, filters.search));
     }
 
     if (filters.sort === 'price-asc' || filters.sort === 'price-desc') {
@@ -87,6 +105,13 @@ export async function getProducts(filters = {}) {
 
         return Number(second.id) - Number(first.id);
       });
+    }
+
+    if (filters.limit !== undefined && filters.limit !== null && filters.limit !== '') {
+      const limit = Number.parseInt(String(filters.limit), 10);
+      if (Number.isFinite(limit) && limit > 0) {
+        results = results.slice(0, limit);
+      }
     }
 
     return results;
