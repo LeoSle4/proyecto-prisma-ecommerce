@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { pool, withTransaction } from '../config/db.js';
 import { env } from '../config/env.js';
 import { HttpError } from '../utils/mappers.js';
+import { toPublicTracking } from '../utils/orderPrivacy.js';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -176,6 +177,9 @@ export async function createPublicOrder(rawPayload) {
   const reference = data.reference || 'Sin referencia';
 
   return withTransaction(async (client) => {
+    // Serializa creación web: protege MAX+1 y la comprobación de request_key.
+    // El lock se libera automáticamente en COMMIT/ROLLBACK.
+    await client.query('SELECT pg_advisory_xact_lock(72419, 1)');
     // Idempotencia: si ya llegó el mismo requestKey, devolver el pedido ya creado
     const existing = await client.query(
       `SELECT * FROM orders WHERE request_key = $1`,
@@ -318,5 +322,5 @@ export async function getPublicOrderByCode(code) {
     throw new HttpError(404, 'Pedido no encontrado');
   }
 
-  return buildFormattedOrder(pool, rows[0]);
+  return toPublicTracking(await buildFormattedOrder(pool, rows[0]));
 }

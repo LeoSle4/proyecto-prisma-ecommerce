@@ -21,11 +21,11 @@ Estado actualizado del proyecto tras completar los 4 frentes del frontend (M1–
 ### Integración y despliegue
 - [ ] Probar `docker compose up --build -d` con Docker Desktop iniciado y validar flujo completo de compra (baja de `available_stock` visible en catálogo y en el gestor).
 - [ ] Conectar `backend` a la base de datos compartida en **Neon Tech** (`DATABASE_URL` + `DB_SSL=true`) y desplegar el backend en un servicio compatible (Render, Railway, Fly.io o VPS con Docker).
-- [ ] Configurar `VITE_API_URL` y `VITE_USE_MOCK=false` en los entornos de Vercel (`staging` y `production`).
+- [ ] Configurar `VITE_API_URL` y `VITE_WHATSAPP_NUMBER` en Vercel (`staging` y `production`). El flujo de compra ya no utiliza `VITE_USE_MOCK`.
 - [ ] Agregar job de lint y tests del `backend/` al pipeline `.github/workflows/ci.yml`.
 
 ### Limpieza técnica y calidad
-- [ ] Unificar los datos de contacto de WhatsApp hoy divididos entre `frontend/src/shared/constants/store.js` y `frontend/src/shared/constants/storeLines.js` en una sola fuente.
+- [x] Unificar WhatsApp en `store.js`, configurable mediante `VITE_WHATSAPP_NUMBER`, sin número ficticio de respaldo.
 - [ ] Cargar fotografías reales de productos en relación 3:4 (CDN o bucket) en la tabla `products.image_url` del gestor.
 - [ ] Code-splitting por ruta (`React.lazy`) para reducir el bundle inicial de `frontend` (< 500 kB).
 - [ ] Pruebas de integración backend contra PostgreSQL (verificando concurrencia de reservas `FOR UPDATE` y rechazo 409 por stock insuficiente).

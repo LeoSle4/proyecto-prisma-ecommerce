@@ -13,7 +13,9 @@ API REST en **Node.js + Express + `pg`** que conecta la tienda online pública c
 | Método | Ruta | Descripción |
 | :--- | :--- | :--- |
 | `GET` | `/api/health` | Verifica estado del servidor y conexión a PostgreSQL |
-| `GET` | `/api/public/catalog/products` | Lista productos activos con variantes y `availableStock` (filtros: `line`, `category`, `size`, `search`, `sort`) |
+| `GET` | `/api/public/catalog/home` | Resumen de las 3 líneas de colección y lista de novedades (`limit`) para la Portada (M1) |
+| `GET` | `/api/public/catalog/search` | Sugerencias rápidas por línea (sin texto) y búsqueda interactiva en tiempo real (`search`, `limit`) para Búsqueda Global (M8) |
+| `GET` | `/api/public/catalog/products` | Lista productos activos con variantes y `availableStock` (filtros: `line`, `category`, `size`, `search`, `sort`, `limit`) |
 | `GET` | `/api/public/catalog/products/:slug` | Obtiene detalle de un producto activo por slug |
 | `GET` | `/api/public/catalog/categories` | Lista categorías activas y su línea mapeada |
 | `POST` | `/api/public/orders` | Crea pedido web, valida stock y registra reserva activa en `inventory_reservations` |

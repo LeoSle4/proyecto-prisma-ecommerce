@@ -7,6 +7,30 @@ export class HttpError extends Error {
   }
 }
 
+export const PUBLIC_STORE_LINES = [
+  {
+    id: 'FEMENINA',
+    slug: 'femenina',
+    label: 'Femenina',
+    fullName: 'Moda Femenina',
+    canonicalCategory: 'Ropa Juvenil Femenina',
+  },
+  {
+    id: 'URBANA',
+    slug: 'urbana',
+    label: 'Urbana',
+    fullName: 'Moda Urbana',
+    canonicalCategory: 'Ropa Urbana',
+  },
+  {
+    id: 'MASCOTAS',
+    slug: 'mascotas',
+    label: 'Mascotas',
+    fullName: 'Mascotas',
+    canonicalCategory: 'Ropa de Mascotas',
+  },
+];
+
 export function slugifyText(value = '') {
   return String(value)
     .normalize('NFD')
@@ -14,6 +38,19 @@ export function slugifyText(value = '') {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
+}
+
+/**
+ * Normaliza un texto para búsqueda interactiva (M8):
+ * elimina tildes/diacríticos, convierte a minúsculas y colapsa espacios.
+ */
+export function normalizeSearchText(value = '') {
+  return String(value)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 export function buildProductSlug(id, name) {
@@ -32,28 +69,35 @@ export function extractProductIdFromSlug(slug = '') {
  * Mapea el nombre de categoría de la BD del gestor (`categories.name`)
  * hacia las líneas del e-commerce (`FEMENINA`, `URBANA`, `MASCOTAS`).
  */
-export function mapCategoryToLine(categoryName = '') {
-  const normalized = slugifyText(categoryName);
+export function mapCategoryToLine(categoryName = '', productName = '') {
+  const normalizedCategory = slugifyText(categoryName);
+  const normalizedProduct = slugifyText(productName);
+  const combined = `${normalizedCategory} ${normalizedProduct}`;
 
   if (
-    normalized.includes('mascota') ||
-    normalized.includes('perro') ||
-    normalized.includes('gato') ||
-    normalized.includes('pet') ||
-    normalized.includes('paseo') ||
-    normalized.includes('descanso')
+    normalizedCategory.includes('mascota') ||
+    normalizedCategory.includes('perro') ||
+    normalizedCategory.includes('gato') ||
+    normalizedCategory.includes('pet') ||
+    normalizedCategory.includes('paseo') ||
+    normalizedCategory.includes('descanso') ||
+    combined.includes('mascota') ||
+    combined.includes('arnes')
   ) {
     return 'MASCOTAS';
   }
 
   if (
-    normalized.includes('urbana') ||
-    normalized.includes('urbano') ||
-    normalized.includes('street') ||
-    normalized.includes('polera') ||
-    normalized.includes('jogger') ||
-    normalized.includes('casaca') ||
-    normalized.includes('polo')
+    normalizedCategory.includes('urbana') ||
+    normalizedCategory.includes('urbano') ||
+    normalizedCategory.includes('street') ||
+    normalizedCategory.includes('polera') ||
+    normalizedCategory.includes('jogger') ||
+    normalizedCategory.includes('casaca') ||
+    normalizedCategory.includes('polo') ||
+    normalizedCategory.includes('gorra') ||
+    (normalizedCategory.includes('accesorio') &&
+      (normalizedProduct.includes('urbana') || normalizedProduct.includes('gorra')))
   ) {
     return 'URBANA';
   }
@@ -68,4 +112,42 @@ export function normalizeLineFilter(line) {
     return upper;
   }
   return null;
+}
+
+/**
+ * Evalúa si un producto coincide con el término de búsqueda global (M8)
+ * sobre nombres, categorías y líneas de producto (insensible a tildes y multi-palabra).
+ */
+export function matchesProductSearch(product, rawSearch = '') {
+  const normalizedQuery = normalizeSearchText(rawSearch);
+  if (!normalizedQuery) return true;
+
+  const tokens = normalizedQuery.split(' ').filter(Boolean);
+  if (tokens.length === 0) return true;
+
+  const lineInfo = PUBLIC_STORE_LINES.find((item) => item.id === product?.line);
+  const searchableText = normalizeSearchText(
+    [
+      product?.name,
+      product?.category,
+      product?.line,
+      lineInfo?.fullName,
+      product?.description,
+    ]
+      .filter(Boolean)
+      .join(' '),
+  );
+
+  return tokens.every((token) => searchableText.includes(token));
+}
+
+export function parsePositiveLimit(rawLimit, fallback = null, maxLimit = 50) {
+  if (rawLimit === undefined || rawLimit === null || rawLimit === '') {
+    return fallback;
+  }
+  const parsed = Number.parseInt(String(rawLimit), 10);
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    return fallback;
+  }
+  return Math.min(parsed, maxLimit);
 }

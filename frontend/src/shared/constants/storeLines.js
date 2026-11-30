@@ -1,3 +1,5 @@
+import { WHATSAPP_NUMBER, buildWhatsAppUrl } from './store';
+
 export const STORE_LINES = [
   {
     id: 'FEMENINA',
@@ -23,8 +25,8 @@ export const STORE_LINES = [
 ];
 
 export const STORE_CONTACT = {
-  whatsapp: '+51 962 000 000',
-  whatsappUrl: 'https://wa.me/51962000000',
+  whatsapp: WHATSAPP_NUMBER ? `+${WHATSAPP_NUMBER}` : 'Por configurar',
+  whatsappUrl: buildWhatsAppUrl(),
   instagram: '@tiendaprisma.pe',
   instagramUrl: 'https://instagram.com',
   address: 'Jr. General Prado, Huánuco, Perú',
