@@ -38,6 +38,7 @@ export function AppRouter() {
           <Route path="/checkout/confirmacion" element={<OrderConfirmationPage />} />
 
           {/* M7. Seguimiento de pedido */}
+          <Route path="/pedido" element={<OrderTrackingPage />} />
           <Route path="/pedido/:codigo" element={<OrderTrackingPage />} />
 
           {/* M9. Página 404 */}

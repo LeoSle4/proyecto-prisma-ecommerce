@@ -123,7 +123,7 @@ export function Footer() {
               Ir a pagar
             </Link>
             <Link
-              to="/pedido/WEB-2026-00001"
+              to="/pedido"
               className="hover:text-white transition-colors"
             >
               Seguimiento de pedido

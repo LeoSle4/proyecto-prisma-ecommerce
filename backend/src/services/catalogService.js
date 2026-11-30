@@ -4,7 +4,10 @@ import {
   extractProductIdFromSlug,
   HttpError,
   mapCategoryToLine,
+  matchesProductSearch,
   normalizeLineFilter,
+  parsePositiveLimit,
+  PUBLIC_STORE_LINES,
   slugifyText,
 } from '../utils/mappers.js';
 
@@ -32,13 +35,13 @@ const BASE_CATALOG_QUERY = `
   WHERE p.is_active = true
 `;
 
-function groupRowsIntoProducts(rows) {
+export function groupRowsIntoProducts(rows) {
   const map = new Map();
 
   for (const row of rows) {
     const productId = Number(row.product_id);
     if (!map.has(productId)) {
-      const line = mapCategoryToLine(row.category_name);
+      const line = mapCategoryToLine(row.category_name, row.product_name);
       map.set(productId, {
         id: productId,
         slug: buildProductSlug(productId, row.product_name),
@@ -66,7 +69,9 @@ function groupRowsIntoProducts(rows) {
 }
 
 export async function listPublicProducts(filters = {}) {
-  const { rows } = await pool.query(`${BASE_CATALOG_QUERY} ORDER BY p.created_at DESC, p.id DESC, v.id ASC`);
+  const { rows } = await pool.query(
+    `${BASE_CATALOG_QUERY} ORDER BY p.created_at DESC, p.id DESC, v.id ASC`,
+  );
   let products = groupRowsIntoProducts(rows);
 
   const lineFilter = normalizeLineFilter(filters.line);
@@ -89,12 +94,8 @@ export async function listPublicProducts(filters = {}) {
   }
 
   if (filters.search) {
-    const term = String(filters.search).trim().toLowerCase();
-    products = products.filter(
-      (product) =>
-        product.name.toLowerCase().includes(term) ||
-        product.category.toLowerCase().includes(term) ||
-        product.description.toLowerCase().includes(term),
+    products = products.filter((product) =>
+      matchesProductSearch(product, filters.search),
     );
   }
 
@@ -113,7 +114,80 @@ export async function listPublicProducts(filters = {}) {
     });
   }
 
+  const limit = parsePositiveLimit(filters.limit, null, 100);
+  if (limit) {
+    products = products.slice(0, limit);
+  }
+
   return products;
+}
+
+/**
+ * M1. Portada: Obtiene el resumen de las 3 líneas de colección (Femenina, Urbana, Mascotas)
+ * junto con los últimos productos (Novedades) desde PostgreSQL (`v_inventory_availability`).
+ */
+export async function getPublicHomeCatalog(options = {}) {
+  const limit = parsePositiveLimit(options.limit, 8, 24);
+  const allProducts = await listPublicProducts({ sort: 'newest' });
+
+  const lines = PUBLIC_STORE_LINES.map((line) => {
+    const lineProducts = allProducts.filter((product) => product.line === line.id);
+    const availableStock = lineProducts.reduce(
+      (sum, product) =>
+        sum +
+        product.variants.reduce(
+          (variantSum, variant) => variantSum + (Number(variant.availableStock) || 0),
+          0,
+        ),
+      0,
+    );
+
+    return {
+      ...line,
+      path: `/catalogo/${line.slug}`,
+      productCount: lineProducts.length,
+      availableStock,
+    };
+  });
+
+  return {
+    lines,
+    newArrivals: allProducts.slice(0, limit),
+  };
+}
+
+/**
+ * M8. Búsqueda Global: Devuelve sugerencias rápidas por línea cuando no hay texto
+ * y resultados filtrados en tiempo real sobre nombres y categorías cuando se envía `search`.
+ */
+export async function searchPublicCatalog(options = {}) {
+  const rawSearch = String(options.search || '').trim();
+  const limit = parsePositiveLimit(options.limit, 10, 50);
+
+  const suggestions = PUBLIC_STORE_LINES.map((line) => ({
+    ...line,
+    path: `/catalogo/${line.slug}`,
+  }));
+
+  if (!rawSearch) {
+    return {
+      query: '',
+      suggestions,
+      results: [],
+    };
+  }
+
+  const results = await listPublicProducts({
+    search: rawSearch,
+    sort: 'newest',
+    limit,
+  });
+
+  return {
+    query: rawSearch,
+    suggestions,
+    results,
+  };
 }
 
 export async function getPublicProductBySlug(slug) {

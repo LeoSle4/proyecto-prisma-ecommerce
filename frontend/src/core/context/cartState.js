@@ -1,3 +1,10 @@
+export function sanitizeSelection(rows) {
+  return (Array.isArray(rows) ? rows : []).filter((row) => row &&
+    Number.isSafeInteger(Number(row.variantId)) && Number(row.variantId) > 0 &&
+    Number.isSafeInteger(Number(row.quantity)) && Number(row.quantity) > 0)
+    .map((row) => ({ variantId: Number(row.variantId), quantity: Number(row.quantity) }));
+}
+
 export function reconcileCart(rows, resolveVariant) {
   const merged = new Map();
   for (const row of Array.isArray(rows) ? rows : []) {
