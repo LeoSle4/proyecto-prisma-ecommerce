@@ -48,7 +48,7 @@ services:
       args:
         # En Docker, Nginx hace proxy de /api/* hacia backend:3000 (URL relativa vacía)
         VITE_API_URL: ${VITE_API_URL:-}
-        VITE_USE_MOCK: ${VITE_USE_MOCK:-false}
+        VITE_WHATSAPP_NUMBER: ${VITE_WHATSAPP_NUMBER:-}
     container_name: prisma-ecommerce-frontend
     restart: unless-stopped
     ports:

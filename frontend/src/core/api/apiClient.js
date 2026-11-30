@@ -1,15 +1,5 @@
 const BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 
-export const USE_MOCK =
-  import.meta.env.VITE_USE_MOCK === undefined
-    ? true
-    : String(import.meta.env.VITE_USE_MOCK).toLowerCase() !== 'false';
-
-export function simulateNetworkDelay(minMs = 300, maxMs = 600) {
-  const delay = Math.floor(Math.random() * (maxMs - minMs + 1)) + minMs;
-  return new Promise((resolve) => setTimeout(resolve, delay));
-}
-
 export async function apiClient(endpoint, options = {}) {
   const url = endpoint.startsWith('http')
     ? endpoint
@@ -22,6 +12,7 @@ export async function apiClient(endpoint, options = {}) {
 
   const response = await fetch(url, {
     ...options,
+    signal: options.signal ? AbortSignal.any([options.signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
     headers,
     body:
       options.body && typeof options.body !== 'string'
@@ -30,9 +21,11 @@ export async function apiClient(endpoint, options = {}) {
   });
 
   if (!response.ok) {
+    let details;
     let errorMessage = 'No pudimos cargar la información.';
     try {
       const errorData = await response.json();
+      details = errorData?.details;
       if (errorData?.message) {
         errorMessage = errorData.message;
       }
@@ -41,6 +34,7 @@ export async function apiClient(endpoint, options = {}) {
     }
     const error = new Error(errorMessage);
     error.status = response.status;
+    error.details = details;
     throw error;
   }
 

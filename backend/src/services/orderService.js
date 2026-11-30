@@ -177,6 +177,9 @@ export async function createPublicOrder(rawPayload) {
   const reference = data.reference || 'Sin referencia';
 
   return withTransaction(async (client) => {
+    // Serializa creación web: protege MAX+1 y la comprobación de request_key.
+    // El lock se libera automáticamente en COMMIT/ROLLBACK.
+    await client.query('SELECT pg_advisory_xact_lock(72419, 1)');
     // Idempotencia: si ya llegó el mismo requestKey, devolver el pedido ya creado
     const existing = await client.query(
       `SELECT * FROM orders WHERE request_key = $1`,

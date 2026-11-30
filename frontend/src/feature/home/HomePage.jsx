@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { catalogService } from '../catalog/services/catalogService';
 import { Badge, ProductCard } from '../../shared/components';
+import { buildWhatsAppUrl } from '../../shared/constants/store';
 import { STORE_CONTACT, STORE_LINES } from '../../shared/constants/storeLines';
 
 const NEW_ARRIVALS_LIMIT = 8;
@@ -107,10 +108,9 @@ export function HomePage() {
     };
   }, []);
 
-  const whatsappMessage = encodeURIComponent(
+  const whatsappDirectUrl = buildWhatsAppUrl(
     'Hola Tienda Prisma, vengo desde la tienda web y quisiera consultar por sus productos disponibles.',
   );
-  const whatsappDirectUrl = `${STORE_CONTACT.whatsappUrl}?text=${whatsappMessage}`;
 
   return (
     <div className="space-y-12 sm:space-y-16 pb-6">

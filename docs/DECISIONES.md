@@ -6,9 +6,12 @@ Registro consolidado de decisiones de arquitectura, estilos e integración del p
 - **Contexto:** `#059669` (emerald) y `#d97706` (amber) sobre fondo claro tienen contraste menor a 4.5:1 para texto pequeño.
 - **Decisión:** Se declararon en `@theme` los tokens `--color-emerald-text: #047857` y `--color-amber-text: #b45309` para el texto de `.badge-emerald` y `.badge-amber`, y tokens `--color-*-border` para evitar hex sueltos fuera de `@theme`.
 
-## 2. Resolución de variantes en `CartContext` (Mock y API real)
+## 2. Resolución de variantes en `CartContext` (API real)
 - **Contexto:** `CartContext` expone `addItem(variantId, quantity)`, `subtotal` y `totalItems` sin que los componentes importen JSON ni llamen a `fetch` directamente.
-- **Decisión:** `catalogService` expone `findVariantInCatalog(variantId)`. En modo mock consulta `mockCatalog.json`; en modo API real (`VITE_USE_MOCK=false`) mantiene una caché en memoria alimentada por `getProducts()` / `getProductBySlug()`, y `CartContext` precarga y reconcilia el carrito al montar. Si `localStorage` está bloqueado, opera en memoria.
+- **Decisión:** catálogo y pedidos consultan exclusivamente la API. El carrito persiste solo IDs y cantidades bajo `prisma_store_api_cart_v2`, sin migrar IDs demo. Cada lectura completa genera un resolver independiente; no comparte una caché mutable con búsquedas filtradas. Se revalida al iniciar, abrir, agregar, cambiar cantidad y continuar/confirmar checkout. Los fallos conservan la selección pero bloquean compra hasta reintentar. Si `localStorage` está bloqueado, opera en memoria.
+- **Contrato:** `addItem` devuelve una promesa booleana; `refreshCart` devuelve las líneas verificadas o `null` si falla o existe una operación pendiente. `status`, `error` y `canCheckout` gobiernan los estados de la interfaz. Quitar/vaciar no requiere conexión. Agregar no reserva inventario.
+- **Pedidos:** el servicio adapta `NACIONAL` a `NATIONAL` y viceversa; solo envía ID y cantidad por línea. Ante cambios de precio/cantidad se solicita revisar el resumen; ante 404/409 se refresca el carrito sin perder el formulario. Las respuestas tardías no restauran un carrito vaciado.
+- **Concurrencia web:** un advisory lock transaccional serializa la creación de pedidos de esta API antes de consultar `request_key` y generar el código con `MAX+1`. No modifica el esquema; debe revisarse si otros escritores generan códigos `WEB-*` sin el mismo bloqueo. Las pruebas unitarias del lock no sustituyen pruebas concurrentes contra PostgreSQL.
 
 ## 3. Altura táctil en móvil
 - **Contexto:** Área táctil mínima de 44 px (`min-h-11`) en móvil e inputs de 16 px (`text-base`) para evitar zoom automático en iOS.
