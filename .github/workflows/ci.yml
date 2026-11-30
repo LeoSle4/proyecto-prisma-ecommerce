@@ -158,6 +158,30 @@ jobs:
           configPath: ./frontend/lighthouserc.json
           uploadArtifacts: true
 
+  backend:
+    name: Backend de la tienda
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Instalar dependencias
+        working-directory: backend
+        run: npm ci
+      - name: Lint del backend
+        working-directory: backend
+        run: npm run lint
+      - name: Pruebas del backend
+        working-directory: backend
+        run: npm test
+      - name: npm audit del backend (alta o crítica)
+        working-directory: backend
+        run: npm audit --omit=dev --audit-level=high
+
   security-audit:
     name: Auditoría de dependencias
     runs-on: ubuntu-latest
@@ -212,7 +236,7 @@ jobs:
   ci-passed:
     name: CI aprobado
     if: always()
-    needs: [branch-policy, pr-hygiene, lint, test, build, security-audit, secret-scan, actionlint]
+    needs: [branch-policy, pr-hygiene, lint, test, build, security-audit, secret-scan, actionlint, backend]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -256,6 +280,7 @@ jobs:
               ['Política de ramas', 'Los PR hacia main solo pueden venir de develop. Cierra este y ábrelo apuntando a develop.'],
               ['Higiene del PR', 'El título tiene que seguir Conventional Commits, por ejemplo: feat(checkout): agrega formulario (#9).'],
               ['Lint de workflows', 'Corre actionlint en la raíz del repo y arregla lo que marque.'],
+              ['Backend', 'Corre npm run lint, npm test y npm audit --omit=dev dentro de backend y corrige lo que falle.'],
               ['Lint', 'Corre npm run lint dentro de frontend y corrige lo que marque.'],
               ['Pruebas', 'Corre npm run test:ci dentro de frontend. Si todas pasan, revisa que no haya bajado la cobertura.'],
               ['Compilación', 'Corre npm run build dentro de frontend. Si el error es del presupuesto, hay que bajar el peso del bundle.'],
