@@ -1,21 +1,84 @@
--- Datos de prueba locales (solo se ejecutan al inicializar el contenedor Postgres de desarrollo).
--- No altera la base de datos de Neon Tech del gestor.
+-- =====================================================================
+-- Datos de prueba locales para el E-commerce Público (Portada y Búsqueda)
+-- Solo se ejecutan al inicializar el contenedor Postgres de desarrollo.
+-- Respeta estrictamente el esquema V1 (01_esquema_inicial.sql) y las
+-- 3 categorías canónicas V2 (02_datos_iniciales.sql) sin alterar Neon Tech.
+-- =====================================================================
 
+-- 1. Productos de Moda Femenina ('Ropa Juvenil Femenina')
 INSERT INTO products (category_id, name, description, image_url, is_active)
-SELECT c.id, 'Blusa de satén cuello halter Perla', 'Blusa fluida en satén suave con caída ligera.', NULL, true
+SELECT c.id, 'Blusa de satén cuello halter Perla', 'Blusa fluida en satén suave con caída ligera y acabado perlado, ideal para salidas de noche o looks semiformales.', 'https://i.pinimg.com/736x/93/93/c7/9393c7cd881cd60caa6c8a3a5b7f2476.jpg', true
 FROM categories c WHERE c.name = 'Ropa Juvenil Femenina'
-ON CONFLICT DO NOTHING;
+  AND NOT EXISTS (SELECT 1 FROM products p WHERE p.name = 'Blusa de satén cuello halter Perla');
 
 INSERT INTO products (category_id, name, description, image_url, is_active)
-SELECT c.id, 'Polera oversize negra', 'Polera con capucha en algodón franela pesado de corte oversize.', NULL, true
+SELECT c.id, 'Vestido midi tejido rib Negro', 'Vestido midi en tejido rib elástico que se adapta a la silueta con abertura lateral discreta.', 'https://i.pinimg.com/1200x/78/1f/65/781f653c8ecd9952cf9c25919c0cc2b4.jpg', true
+FROM categories c WHERE c.name = 'Ropa Juvenil Femenina'
+  AND NOT EXISTS (SELECT 1 FROM products p WHERE p.name = 'Vestido midi tejido rib Negro');
+
+INSERT INTO products (category_id, name, description, image_url, is_active)
+SELECT c.id, 'Pantalón palazzo de lino Arena', 'Pantalón de tiro alto y pierna ancha confeccionado en mezcla fresca de lino para máxima comodidad.', 'https://i.pinimg.com/1200x/f0/14/50/f01450f11b4fc939eeb6e03a8ec68914.jpg', true
+FROM categories c WHERE c.name = 'Ropa Juvenil Femenina'
+  AND NOT EXISTS (SELECT 1 FROM products p WHERE p.name = 'Pantalón palazzo de lino Arena');
+
+INSERT INTO products (category_id, name, description, image_url, is_active)
+SELECT c.id, 'Conjunto sastre chaleco y pantalón Hielo', 'Set de dos piezas con chaleco entallado de botones y pantalón recto en tono azul hielo.', 'https://i.pinimg.com/736x/c1/b1/cb/c1b1cb6c35a60c9f66b630b3e22512ff.jpg', true
+FROM categories c WHERE c.name = 'Ropa Juvenil Femenina'
+  AND NOT EXISTS (SELECT 1 FROM products p WHERE p.name = 'Conjunto sastre chaleco y pantalón Hielo');
+
+INSERT INTO products (category_id, name, description, image_url, is_active)
+SELECT c.id, 'Cárdigan corto tejido punto Lavanda', 'Chompa abierta tipo cárdigan en punto suave con botones nacarados.', 'https://i.pinimg.com/1200x/0d/e9/b8/0de9b870a3d5ccdd2b72c41c5c30c4d1.jpg', true
+FROM categories c WHERE c.name = 'Ropa Juvenil Femenina'
+  AND NOT EXISTS (SELECT 1 FROM products p WHERE p.name = 'Cárdigan corto tejido punto Lavanda');
+
+-- 2. Productos de Moda Urbana ('Ropa Urbana')
+INSERT INTO products (category_id, name, description, image_url, is_active)
+SELECT c.id, 'Polera oversize negra', 'Polera con capucha en algodón franela pesado de corte oversize y bolsillo canguro.', 'https://i.pinimg.com/736x/9b/fa/63/9bfa63ae9208e89cc8c95ed6900271a0.jpg', true
 FROM categories c WHERE c.name = 'Ropa Urbana'
-ON CONFLICT DO NOTHING;
+  AND NOT EXISTS (SELECT 1 FROM products p WHERE p.name = 'Polera oversize negra');
 
 INSERT INTO products (category_id, name, description, image_url, is_active)
-SELECT c.id, 'Polera polar térmica para mascota Celeste', 'Abrigo polar suave con abertura para correa.', NULL, true
-FROM categories c WHERE c.name = 'Ropa de Mascotas'
-ON CONFLICT DO NOTHING;
+SELECT c.id, 'Polo boxy fit algodón pesado Blanco', 'Polo urbano de corte cuadrado en jersey 20/1 peinado con cuello rib reforzado.', 'https://i.pinimg.com/1200x/2f/ae/9a/2fae9a69d66ce286aea5db49404d85fe.jpg', true
+FROM categories c WHERE c.name = 'Ropa Urbana'
+  AND NOT EXISTS (SELECT 1 FROM products p WHERE p.name = 'Polo boxy fit algodón pesado Blanco');
 
+INSERT INTO products (category_id, name, description, image_url, is_active)
+SELECT c.id, 'Jogger cargo ripstop Grafito', 'Pantalón jogger con múltiples bolsillos laterales con tapeta y ajuste elástico en tobillos.', 'https://i.pinimg.com/1200x/a7/e1/85/a7e1851b8d75156d8e2f2fc48b6673fd.jpg', true
+FROM categories c WHERE c.name = 'Ropa Urbana'
+  AND NOT EXISTS (SELECT 1 FROM products p WHERE p.name = 'Jogger cargo ripstop Grafito');
+
+INSERT INTO products (category_id, name, description, image_url, is_active)
+SELECT c.id, 'Casaca cortaviento reflectiva Hielo', 'Cortaviento ligero impermeable con detalles reflectivos y forro de malla transpirable.', 'https://i.pinimg.com/1200x/e0/56/48/e056481895291b527c0a80640a535c63.jpg', true
+FROM categories c WHERE c.name = 'Ropa Urbana'
+  AND NOT EXISTS (SELECT 1 FROM products p WHERE p.name = 'Casaca cortaviento reflectiva Hielo');
+
+INSERT INTO products (category_id, name, description, image_url, is_active)
+SELECT c.id, 'Gorra urbana bordada Prisma Negra', 'Gorra de seis paneles en gabardina de algodón con visera curva y regulador metálico.', 'https://i.pinimg.com/736x/12/27/a0/1227a08e80e2e6d724d1b7c88cb99bcf.jpg', true
+FROM categories c WHERE c.name = 'Ropa Urbana'
+  AND NOT EXISTS (SELECT 1 FROM products p WHERE p.name = 'Gorra urbana bordada Prisma Negra');
+
+-- 3. Productos de Mascotas ('Ropa de Mascotas')
+INSERT INTO products (category_id, name, description, image_url, is_active)
+SELECT c.id, 'Polera polar térmica para mascota Celeste', 'Abrigo polar suave con abertura para correa y ajuste cómodo en el pecho para días fríos.', 'https://i.pinimg.com/1200x/6d/92/e2/6d92e2ad15d06c548230a8ddf1646b25.jpg', true
+FROM categories c WHERE c.name = 'Ropa de Mascotas'
+  AND NOT EXISTS (SELECT 1 FROM products p WHERE p.name = 'Polera polar térmica para mascota Celeste');
+
+INSERT INTO products (category_id, name, description, image_url, is_active)
+SELECT c.id, 'Arnés acolchado antitirones Menta', 'Arnés ergonómico de malla respirable con doble anillo de seguridad y bandas reflectivas.', 'https://i.pinimg.com/736x/03/20/be/0320be162d035b8c0484c45901d84694.jpg', true
+FROM categories c WHERE c.name = 'Ropa de Mascotas'
+  AND NOT EXISTS (SELECT 1 FROM products p WHERE p.name = 'Arnés acolchado antitirones Menta');
+
+INSERT INTO products (category_id, name, description, image_url, is_active)
+SELECT c.id, 'Cama relajante tipo dona Gris Perla', 'Cama circular de felpa larga ultra suave con base antideslizante y relleno hipoalergénico.', 'https://i.pinimg.com/1200x/52/02/46/520246f1ec8bd80316b249b62bf0d21f.jpg', true
+FROM categories c WHERE c.name = 'Ropa de Mascotas'
+  AND NOT EXISTS (SELECT 1 FROM products p WHERE p.name = 'Cama relajante tipo dona Gris Perla');
+
+INSERT INTO products (category_id, name, description, image_url, is_active)
+SELECT c.id, 'Casaca impermeable con capucha Amarillo', 'Poncho ligero resistente al agua con broches fáciles en el pecho y tiras reflectivas.', 'https://i.pinimg.com/1200x/a8/42/10/a842100e68bd34a3ec2e93fbd2d44527.jpg', true
+FROM categories c WHERE c.name = 'Ropa de Mascotas'
+  AND NOT EXISTS (SELECT 1 FROM products p WHERE p.name = 'Casaca impermeable con capucha Amarillo');
+
+-- 4. Variantes de productos (respetando uq_variants_sku y uq_variants_product_size_color)
 INSERT INTO product_variants (product_id, sku, size_label, color_label, cost_price, sale_price, current_stock, is_active)
 SELECT p.id, 'FEM-BLU-S-MAR', 'S', 'Marfil', 35.0000, 69.90, 6, true
 FROM products p WHERE p.name = 'Blusa de satén cuello halter Perla'
@@ -27,16 +90,156 @@ FROM products p WHERE p.name = 'Blusa de satén cuello halter Perla'
 ON CONFLICT (sku) DO NOTHING;
 
 INSERT INTO product_variants (product_id, sku, size_label, color_label, cost_price, sale_price, current_stock, is_active)
-SELECT p.id, 'URB-POL-M-NEG', 'M', 'Negro', 30.0000, 59.90, 5, true
+SELECT p.id, 'FEM-BLU-L-MAR', 'L', 'Marfil', 35.0000, 69.90, 0, true
+FROM products p WHERE p.name = 'Blusa de satén cuello halter Perla'
+ON CONFLICT (sku) DO NOTHING;
+
+INSERT INTO product_variants (product_id, sku, size_label, color_label, cost_price, sale_price, current_stock, is_active)
+SELECT p.id, 'FEM-VES-S-NEG', 'S', 'Negro', 45.0000, 89.90, 5, true
+FROM products p WHERE p.name = 'Vestido midi tejido rib Negro'
+ON CONFLICT (sku) DO NOTHING;
+
+INSERT INTO product_variants (product_id, sku, size_label, color_label, cost_price, sale_price, current_stock, is_active)
+SELECT p.id, 'FEM-VES-M-NEG', 'M', 'Negro', 45.0000, 89.90, 4, true
+FROM products p WHERE p.name = 'Vestido midi tejido rib Negro'
+ON CONFLICT (sku) DO NOTHING;
+
+INSERT INTO product_variants (product_id, sku, size_label, color_label, cost_price, sale_price, current_stock, is_active)
+SELECT p.id, 'FEM-PAL-S-ARE', 'S', 'Arena', 48.0000, 95.00, 1, true
+FROM products p WHERE p.name = 'Pantalón palazzo de lino Arena'
+ON CONFLICT (sku) DO NOTHING;
+
+INSERT INTO product_variants (product_id, sku, size_label, color_label, cost_price, sale_price, current_stock, is_active)
+SELECT p.id, 'FEM-PAL-M-ARE', 'M', 'Arena', 48.0000, 95.00, 3, true
+FROM products p WHERE p.name = 'Pantalón palazzo de lino Arena'
+ON CONFLICT (sku) DO NOTHING;
+
+INSERT INTO product_variants (product_id, sku, size_label, color_label, cost_price, sale_price, current_stock, is_active)
+SELECT p.id, 'FEM-PAL-L-ARE', 'L', 'Arena', 48.0000, 95.00, 5, true
+FROM products p WHERE p.name = 'Pantalón palazzo de lino Arena'
+ON CONFLICT (sku) DO NOTHING;
+
+INSERT INTO product_variants (product_id, sku, size_label, color_label, cost_price, sale_price, current_stock, is_active)
+SELECT p.id, 'FEM-CON-S-HIE', 'S', 'Azul Hielo', 70.0000, 139.90, 0, true
+FROM products p WHERE p.name = 'Conjunto sastre chaleco y pantalón Hielo'
+ON CONFLICT (sku) DO NOTHING;
+
+INSERT INTO product_variants (product_id, sku, size_label, color_label, cost_price, sale_price, current_stock, is_active)
+SELECT p.id, 'FEM-CON-M-HIE', 'M', 'Azul Hielo', 70.0000, 139.90, 0, true
+FROM products p WHERE p.name = 'Conjunto sastre chaleco y pantalón Hielo'
+ON CONFLICT (sku) DO NOTHING;
+
+INSERT INTO product_variants (product_id, sku, size_label, color_label, cost_price, sale_price, current_stock, is_active)
+SELECT p.id, 'FEM-CAR-U-LAV', 'UNICA', 'Lavanda', 38.0000, 74.90, 7, true
+FROM products p WHERE p.name = 'Cárdigan corto tejido punto Lavanda'
+ON CONFLICT (sku) DO NOTHING;
+
+INSERT INTO product_variants (product_id, sku, size_label, color_label, cost_price, sale_price, current_stock, is_active)
+SELECT p.id, 'URB-POL-M-NEG', 'M', 'Negro', 30.0000, 59.90, 4, true
 FROM products p WHERE p.name = 'Polera oversize negra'
 ON CONFLICT (sku) DO NOTHING;
 
 INSERT INTO product_variants (product_id, sku, size_label, color_label, cost_price, sale_price, current_stock, is_active)
-SELECT p.id, 'URB-POL-L-NEG', 'L', 'Negro', 30.0000, 59.90, 3, true
+SELECT p.id, 'URB-POL-L-NEG', 'L', 'Negro', 30.0000, 59.90, 2, true
 FROM products p WHERE p.name = 'Polera oversize negra'
 ON CONFLICT (sku) DO NOTHING;
 
 INSERT INTO product_variants (product_id, sku, size_label, color_label, cost_price, sale_price, current_stock, is_active)
-SELECT p.id, 'MAS-POL-T2-CEL', 'Talla 2', 'Celeste', 14.0000, 29.90, 4, true
+SELECT p.id, 'URB-POL-XL-NEG', 'XL', 'Negro', 30.0000, 59.90, 0, true
+FROM products p WHERE p.name = 'Polera oversize negra'
+ON CONFLICT (sku) DO NOTHING;
+
+INSERT INTO product_variants (product_id, sku, size_label, color_label, cost_price, sale_price, current_stock, is_active)
+SELECT p.id, 'URB-BOX-S-BLA', 'S', 'Blanco', 22.0000, 45.00, 8, true
+FROM products p WHERE p.name = 'Polo boxy fit algodón pesado Blanco'
+ON CONFLICT (sku) DO NOTHING;
+
+INSERT INTO product_variants (product_id, sku, size_label, color_label, cost_price, sale_price, current_stock, is_active)
+SELECT p.id, 'URB-BOX-M-BLA', 'M', 'Blanco', 22.0000, 45.00, 5, true
+FROM products p WHERE p.name = 'Polo boxy fit algodón pesado Blanco'
+ON CONFLICT (sku) DO NOTHING;
+
+INSERT INTO product_variants (product_id, sku, size_label, color_label, cost_price, sale_price, current_stock, is_active)
+SELECT p.id, 'URB-BOX-L-BLA', 'L', 'Blanco', 22.0000, 45.00, 3, true
+FROM products p WHERE p.name = 'Polo boxy fit algodón pesado Blanco'
+ON CONFLICT (sku) DO NOTHING;
+
+INSERT INTO product_variants (product_id, sku, size_label, color_label, cost_price, sale_price, current_stock, is_active)
+SELECT p.id, 'URB-JOG-30-GRA', '30', 'Grafito', 44.0000, 89.00, 2, true
+FROM products p WHERE p.name = 'Jogger cargo ripstop Grafito'
+ON CONFLICT (sku) DO NOTHING;
+
+INSERT INTO product_variants (product_id, sku, size_label, color_label, cost_price, sale_price, current_stock, is_active)
+SELECT p.id, 'URB-JOG-32-GRA', '32', 'Grafito', 44.0000, 89.00, 6, true
+FROM products p WHERE p.name = 'Jogger cargo ripstop Grafito'
+ON CONFLICT (sku) DO NOTHING;
+
+INSERT INTO product_variants (product_id, sku, size_label, color_label, cost_price, sale_price, current_stock, is_active)
+SELECT p.id, 'URB-JOG-34-GRA', '34', 'Grafito', 44.0000, 89.00, 0, true
+FROM products p WHERE p.name = 'Jogger cargo ripstop Grafito'
+ON CONFLICT (sku) DO NOTHING;
+
+INSERT INTO product_variants (product_id, sku, size_label, color_label, cost_price, sale_price, current_stock, is_active)
+SELECT p.id, 'URB-CAS-M-HIE', 'M', 'Hielo / Negro', 60.0000, 119.90, 0, true
+FROM products p WHERE p.name = 'Casaca cortaviento reflectiva Hielo'
+ON CONFLICT (sku) DO NOTHING;
+
+INSERT INTO product_variants (product_id, sku, size_label, color_label, cost_price, sale_price, current_stock, is_active)
+SELECT p.id, 'URB-CAS-L-HIE', 'L', 'Hielo / Negro', 60.0000, 119.90, 0, true
+FROM products p WHERE p.name = 'Casaca cortaviento reflectiva Hielo'
+ON CONFLICT (sku) DO NOTHING;
+
+INSERT INTO product_variants (product_id, sku, size_label, color_label, cost_price, sale_price, current_stock, is_active)
+SELECT p.id, 'URB-GOR-U-NEG', 'UNICA', 'Negro', 18.0000, 39.90, 9, true
+FROM products p WHERE p.name = 'Gorra urbana bordada Prisma Negra'
+ON CONFLICT (sku) DO NOTHING;
+
+INSERT INTO product_variants (product_id, sku, size_label, color_label, cost_price, sale_price, current_stock, is_active)
+SELECT p.id, 'MAS-POL-T2-CEL', 'Talla 2', 'Celeste', 14.0000, 29.90, 5, true
 FROM products p WHERE p.name = 'Polera polar térmica para mascota Celeste'
+ON CONFLICT (sku) DO NOTHING;
+
+INSERT INTO product_variants (product_id, sku, size_label, color_label, cost_price, sale_price, current_stock, is_active)
+SELECT p.id, 'MAS-POL-T4-CEL', 'Talla 4', 'Celeste', 16.0000, 34.90, 2, true
+FROM products p WHERE p.name = 'Polera polar térmica para mascota Celeste'
+ON CONFLICT (sku) DO NOTHING;
+
+INSERT INTO product_variants (product_id, sku, size_label, color_label, cost_price, sale_price, current_stock, is_active)
+SELECT p.id, 'MAS-POL-T6-CEL', 'Talla 6', 'Celeste', 18.0000, 39.90, 0, true
+FROM products p WHERE p.name = 'Polera polar térmica para mascota Celeste'
+ON CONFLICT (sku) DO NOTHING;
+
+INSERT INTO product_variants (product_id, sku, size_label, color_label, cost_price, sale_price, current_stock, is_active)
+SELECT p.id, 'MAS-ARN-S-MEN', 'S', 'Menta', 20.0000, 42.00, 6, true
+FROM products p WHERE p.name = 'Arnés acolchado antitirones Menta'
+ON CONFLICT (sku) DO NOTHING;
+
+INSERT INTO product_variants (product_id, sku, size_label, color_label, cost_price, sale_price, current_stock, is_active)
+SELECT p.id, 'MAS-ARN-M-MEN', 'M', 'Menta', 20.0000, 42.00, 1, true
+FROM products p WHERE p.name = 'Arnés acolchado antitirones Menta'
+ON CONFLICT (sku) DO NOTHING;
+
+INSERT INTO product_variants (product_id, sku, size_label, color_label, cost_price, sale_price, current_stock, is_active)
+SELECT p.id, 'MAS-ARN-L-MEN', 'L', 'Menta', 22.0000, 45.00, 4, true
+FROM products p WHERE p.name = 'Arnés acolchado antitirones Menta'
+ON CONFLICT (sku) DO NOTHING;
+
+INSERT INTO product_variants (product_id, sku, size_label, color_label, cost_price, sale_price, current_stock, is_active)
+SELECT p.id, 'MAS-CAM-60-GRI', '60 cm', 'Gris Perla', 38.0000, 79.90, 3, true
+FROM products p WHERE p.name = 'Cama relajante tipo dona Gris Perla'
+ON CONFLICT (sku) DO NOTHING;
+
+INSERT INTO product_variants (product_id, sku, size_label, color_label, cost_price, sale_price, current_stock, is_active)
+SELECT p.id, 'MAS-CAM-80-GRI', '80 cm', 'Gris Perla', 48.0000, 99.90, 5, true
+FROM products p WHERE p.name = 'Cama relajante tipo dona Gris Perla'
+ON CONFLICT (sku) DO NOTHING;
+
+INSERT INTO product_variants (product_id, sku, size_label, color_label, cost_price, sale_price, current_stock, is_active)
+SELECT p.id, 'MAS-IMP-T3-AMA', 'Talla 3', 'Amarillo', 18.0000, 38.00, 4, true
+FROM products p WHERE p.name = 'Casaca impermeable con capucha Amarillo'
+ON CONFLICT (sku) DO NOTHING;
+
+INSERT INTO product_variants (product_id, sku, size_label, color_label, cost_price, sale_price, current_stock, is_active)
+SELECT p.id, 'MAS-IMP-T5-AMA', 'Talla 5', 'Amarillo', 20.0000, 42.00, 0, true
+FROM products p WHERE p.name = 'Casaca impermeable con capucha Amarillo'
 ON CONFLICT (sku) DO NOTHING;
