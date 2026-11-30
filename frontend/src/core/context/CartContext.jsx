@@ -1,6 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { changeCart, reconcileCart } from './cartState';
-import { findVariantInCatalog, getDemoCartItems } from '../../feature/catalog/services/catalogService';
+import {
+  findVariantInCatalog,
+  getDemoCartItems,
+  getProducts,
+} from '../../feature/catalog/services/catalogService';
 import { USE_MOCK } from '../api/apiClient';
 
 const STORAGE_KEY = USE_MOCK ? 'prisma_store_demo_cart_v1' : 'prisma_store_cart_v1';
@@ -27,10 +31,32 @@ function saveCartToStorage(items) {
 }
 
 export function CartProvider({ children }) {
-  const [items, setItems] = useState(() => reconcileCart(loadInitialCart(), findVariantInCatalog));
+  const [items, setItems] = useState(() => {
+    const initial = loadInitialCart();
+    return USE_MOCK ? reconcileCart(initial, findVariantInCatalog) : initial;
+  });
   const [isOpen, setIsOpen] = useState(false);
+
+  // En modo API real, precarga el catálogo y reconcilia el carrito con el stock vigente de la BD
+  useEffect(() => {
+    if (USE_MOCK) return undefined;
+    let cancelled = false;
+    getProducts()
+      .then(() => {
+        if (!cancelled) {
+          setItems((current) => reconcileCart(current, findVariantInCatalog));
+        }
+      })
+      .catch(() => {
+        // Si el backend no responde todavía, se conservan los ítems guardados en localStorage
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const openCart = useCallback(() => {
-    setItems((items) => reconcileCart(items, findVariantInCatalog));
+    setItems((current) => reconcileCart(current, findVariantInCatalog));
     setIsOpen(true);
   }, []);
   const closeCart = useCallback(() => setIsOpen(false), []);

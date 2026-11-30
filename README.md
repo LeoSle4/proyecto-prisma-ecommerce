@@ -1,102 +1,109 @@
-# Tienda Prisma — E-commerce (Base Frontend)
+# Tienda Prisma — E-commerce Público
 
-Esqueleto base (template) del frontend público de **Tienda Prisma** (Moda Femenina, Moda Urbana y Mascotas), construido siguiendo la guía de diseño y arquitectura en `docs/ESTILO_ECOMMERCE.md`.
+Tienda online pública de **Tienda Prisma** (Moda Femenina, Moda Urbana y Mascotas), integrada en tiempo real con la base de datos PostgreSQL del gestor administrativo (`proyecto-prisma`) para mantener el inventario y los pedidos sincronizados.
 
-## Stack tecnológico
+## Arquitectura y estructura del repositorio
 
-- **Framework:** React 19 + Vite (JavaScript / JSX)
-- **Estilos:** Tailwind CSS v4 (`@tailwindcss/vite`)
-- **Rutas:** `react-router-dom` v7 (`HashRouter` por defecto para despliegue estático)
-- **Íconos y UI:** `lucide-react`, `motion`, `react-loading-skeleton`, `cmdk`
-- **Formularios y validación:** `react-hook-form` + `zod`
-- **Linter:** `oxlint`
+```text
+proyecto-prisma-ecommerce/
+├── frontend/                   # SPA React 19 + Vite + Tailwind CSS v4 (Nginx en Docker)
+│   ├── src/
+│   │   ├── core/               # apiClient, CartContext, ToastContext, AppRouter (HashRouter)
+│   │   ├── feature/            # home, catalog, cart, checkout, tracking, system
+│   │   └── shared/             # componentes UI, constantes y utilidades (PEN / es-PE)
+│   ├── Dockerfile
+│   └── nginx.conf              # Proxy /api/* → backend:3000
+├── backend/                    # API REST Node.js + Express + pg (conectada a PostgreSQL 17)
+│   ├── src/
+│   │   ├── config/             # env.js y pool PostgreSQL (Neon SSL o Postgres local)
+│   │   ├── routes/             # /api/public/catalog y /api/public/orders
+│   │   ├── services/           # lectura de v_inventory_availability y reservas ACTIVE
+│   │   └── utils/              # mappers entre esquema del gestor y contrato e-commerce
+│   ├── Dockerfile
+│   └── README.md
+├── docker/
+│   └── postgres/init/          # DDL V1 + semilla V2 del gestor + datos demo locales
+├── docs/
+│   ├── ESTILO_ECOMMERCE.md     # Guía oficial de diseño, tokens y microcopy
+│   ├── DECISIONES.md           # Registro de decisiones técnicas
+│   ├── FALTANTES_FRONTEND.md   # Estado de módulos y pendientes reales
+│   ├── wiki/                   # Documentación completa (sincronizada al Wiki de GitHub)
+│   └── diagramas/              # Fuentes HTML y generador SVG de los diagramas
+├── docker-compose.yml          # Orquestación de frontend, backend y Postgres local
+└── .env.docker.example         # Plantilla de variables para Docker Compose
+```
 
-## Requisitos e instalación
+## Inicio rápido con Docker Compose (recomendado)
 
-1. Clonar el repositorio, entrar a la carpeta `frontend` e instalar dependencias:
+1. Copia la plantilla de variables de entorno en la raíz:
+
+```bash
+cp .env.docker.example .env
+```
+
+2. **Modo local completo** (levanta PostgreSQL 17 espejo del gestor + backend + frontend):
+
+```bash
+docker compose up --build -d
+```
+
+- Tienda (Frontend): `http://localhost:8080`
+- API Healthcheck: `http://localhost:3000/api/health`
+- PostgreSQL local: `localhost:5432`
+
+3. **Modo conectado a Neon Tech (misma BD que el gestor administrativo):**
+   Edita `.env` con la `DATABASE_URL` de Neon y `DB_SSL=true`, y levanta solo `backend` y `frontend`:
+
+```bash
+docker compose up --build -d backend frontend
+```
+
+## Desarrollo local sin Docker
+
+### Frontend (`frontend/`)
 
 ```bash
 cd frontend
-npm install
-```
-
-2. Configurar las variables de entorno copiando el archivo de ejemplo dentro de `frontend`:
-
-```bash
 cp .env.example .env
-```
-
-3. Iniciar el servidor de desarrollo:
-
-```bash
+npm install
 npm run dev
 ```
 
-## Scripts disponibles (dentro de `frontend/`)
+| Script | Descripción |
+| :--- | :--- |
+| `npm run dev` | Servidor de desarrollo Vite (`http://localhost:5173`) |
+| `npm run lint` | Linter con `oxlint` |
+| `npm run test:ci` | Pruebas unitarias con Vitest + cobertura |
+| `npm run build` | Build de producción en `frontend/dist/` |
 
-- `npm run dev` — Inicia el servidor local de desarrollo con Vite.
-- `npm run build` — Genera el empaquetado de producción en `frontend/dist/`.
-- `npm run preview` — Sirve localmente el build de producción.
-- `npm run lint` — Ejecuta `oxlint` sobre `src/`.
+Variables en `frontend/.env`:
+- `VITE_API_URL=http://localhost:3000`
+- `VITE_USE_MOCK=false` (pon `true` para trabajar sin backend con `mockCatalog.json`)
 
-## Variables de entorno
-
-Definidas en `frontend/.env.example`:
-
-| Variable        | Valor por defecto       | Descripción                                                                                   |
-| :-------------- | :---------------------- | :-------------------------------------------------------------------------------------------- |
-| `VITE_API_URL`  | `http://localhost:3000` | URL base del backend para las peticiones de `apiClient.js`.                                   |
-| `VITE_USE_MOCK` | `true`                  | Si es `true`, los servicios usan datos locales simulados con latencia de 300–600 ms.          |
-
-## Cómo pasar de modo Mock a API real
-
-Toda la entrada de datos pasa por los servicios (`frontend/src/feature/catalog/services/catalogService.js` y `frontend/src/feature/checkout/services/orderService.js`). Ningún componente importa archivos JSON ni llama a `fetch` directamente.
-
-Para conectar con el backend real:
-
-1. En tu archivo `frontend/.env`, define la URL del servidor y desactiva el modo mock:
-
-```env
-VITE_API_URL=https://tu-dominio-api.com
-VITE_USE_MOCK=false
-```
-
-2. Verifica en `catalogService.js` y `orderService.js` que las rutas provisionales (`/api/public/...`) coincidan con los endpoints definitivos expuestos por el backend.
-
-## Cómo desplegar como sitio estático
-
-1. Ejecuta el build de producción desde `frontend/`:
+### Backend (`backend/`)
 
 ```bash
-cd frontend
-npm run build
+cd backend
+cp .env.example .env
+npm install
+npm run dev
 ```
 
-2. Sube el contenido de la carpeta `frontend/dist/` a cualquier proveedor de hosting estático (GitHub Pages, Netlify, Vercel, Cloudflare Pages, S3, etc.).
-3. Por defecto se utiliza `HashRouter` (`frontend/src/core/routes/AppRouter.jsx`), por lo que las rutas (`/#/catalogo`, `/#/checkout`, etc.) funcionan de inmediato sin configurar redirecciones en el servidor.
-4. Si despliegas con un servidor que redirija todas las rutas a `index.html`, sigue el comentario dentro de `frontend/src/core/routes/AppRouter.jsx` para cambiar `HashRouter` por `BrowserRouter`.
+| Script | Descripción |
+| :--- | :--- |
+| `npm run dev` | Servidor Express con recarga automática (`node --watch`) |
+| `npm run lint` | Linter con `oxlint` |
+| `npm test` | Pruebas unitarias (`node --test`) |
 
-## Estructura del proyecto
+## Sincronización de inventario con el gestor
 
-```text
-frontend/
-├── src/
-│   ├── core/
-│   │   ├── api/            # apiClient.js y control de VITE_USE_MOCK
-│   │   ├── context/        # CartContext y ToastContext
-│   │   └── routes/         # AppRouter.jsx (HashRouter)
-│   ├── feature/
-│   │   ├── home/           # Portada (placeholder)
-│   │   ├── catalog/        # Catálogo, detalle de producto y catalogService + mockCatalog.json
-│   │   ├── checkout/       # Checkout, Confirmación (placeholders) y orderService
-│   │   ├── tracking/       # Seguimiento de pedido (placeholder)
-│   │   └── system/         # Página 404 terminada
-│   └── shared/
-│       ├── components/     # Button, Input, Modal, Badge, EmptyState, ProductCard, Header, MobileMenu, Footer, MainLayout
-│       ├── constants/      # Líneas de negocio y datos de contacto
-│       └── utils/          # formatters.js (PEN / es-PE) y validators.js
-docs/
-├── ESTILO_ECOMMERCE.md     # Guía oficial y fuente de verdad de estilos y componentes
-├── DECISIONES.md           # Registro de decisiones técnicas tomadas en la base
-└── FALTANTES_FRONTEND.md   # Diagnóstico de módulos y componentes pendientes de desarrollo
-```
+- **Lectura:** El catálogo público consulta `v_inventory_availability` (`available_stock = current_stock - reservas ACTIVE`).
+- **Compra:** `POST /api/public/orders` bloquea las variantes con `FOR UPDATE`, valida stock real y crea `orders` (`channel = 'TIENDA_ONLINE'`), `order_details`, `order_status_history` e `inventory_reservations` (`status = 'ACTIVE'`). El stock disponible baja al instante tanto en el e-commerce como en el POS del gestor.
+
+## Documentación
+
+- **Guía de diseño:** [docs/ESTILO_ECOMMERCE.md](docs/ESTILO_ECOMMERCE.md)
+- **Backend y endpoints:** [backend/README.md](backend/README.md)
+- **Decisiones técnicas:** [docs/DECISIONES.md](docs/DECISIONES.md)
+- **CI/CD y despliegues:** [docs/wiki/CI-CD.md](docs/wiki/CI-CD.md)
+- **Wiki completa:** [docs/wiki/Home.md](docs/wiki/Home.md)

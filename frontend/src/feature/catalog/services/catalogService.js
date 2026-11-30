@@ -1,6 +1,32 @@
 import { apiClient, simulateNetworkDelay, USE_MOCK } from '../../../core/api/apiClient';
 import mockCatalog from './mockCatalog.json';
 
+// Caché en memoria de variantes recibidas desde la API real para que CartContext
+// resuelva precios, tallas y stock sin acoplarse a mockCatalog.json cuando VITE_USE_MOCK=false.
+const liveVariantCache = new Map();
+
+function indexProductsIntoCache(products) {
+  if (!Array.isArray(products)) return;
+  for (const product of products) {
+    if (!product || !Array.isArray(product.variants)) continue;
+    for (const variant of product.variants) {
+      liveVariantCache.set(Number(variant.id), {
+        variantId: Number(variant.id),
+        productId: Number(product.id),
+        slug: product.slug,
+        name: product.name,
+        image: product.images?.[0] || '',
+        line: product.line,
+        category: product.category,
+        size: variant.size,
+        color: variant.color,
+        salePrice: Number(variant.salePrice),
+        availableStock: Number(variant.availableStock),
+      });
+    }
+  }
+}
+
 // Carrito inicial de demostración: tallas, precios y cantidades diferentes.
 export function getDemoCartItems() {
   return USE_MOCK ? [
@@ -73,7 +99,9 @@ export async function getProducts(filters = {}) {
     }
   }
   const query = params.toString();
-  return apiClient(`/api/public/catalog/products${query ? `?${query}` : ''}`);
+  const products = await apiClient(`/api/public/catalog/products${query ? `?${query}` : ''}`);
+  indexProductsIntoCache(products);
+  return products;
 }
 
 export async function getProductBySlug(slug) {
@@ -88,9 +116,9 @@ export async function getProductBySlug(slug) {
     return product;
   }
 
-  // NOTA: Ruta provisional sujeta a definición del backend público.
-  // return apiClient(`/api/public/catalog/products/${encodeURIComponent(slug)}`);
-  return apiClient(`/api/public/catalog/products/${encodeURIComponent(slug)}`);
+  const product = await apiClient(`/api/public/catalog/products/${encodeURIComponent(slug)}`);
+  indexProductsIntoCache([product]);
+  return product;
 }
 
 export async function getCategories() {
@@ -118,6 +146,11 @@ export async function getCategories() {
 
 export function findVariantInCatalog(variantId) {
   const numericId = Number(variantId);
+
+  if (!USE_MOCK) {
+    return liveVariantCache.get(numericId) || null;
+  }
+
   for (const product of mockCatalog) {
     const variant = product.variants.find((item) => item.id === numericId);
     if (variant) {

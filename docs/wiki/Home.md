@@ -12,7 +12,7 @@
 Tienda Prisma es la tienda en línea de tres líneas de negocio: **Moda Femenina**, **Moda Urbana** y **Mascotas**. El cliente explora el catálogo, arma su carrito, completa un formulario corto y recibe un **código de pedido** (`WEB-2026-XXXXX`) con el que puede seguir el estado de su compra. El pago y la entrega se coordinan por WhatsApp.
 
 > [!NOTE]
-> Hoy el frontend funciona con **datos simulados (modo mock)**, así que se puede probar completo sin backend. Pasar a la API real es cambiar dos variables de entorno. Está explicado en [Primeros pasos](Primeros-pasos).
+> El proyecto incluye **frontend** (`React 19 + Vite`) y **backend público** (`Node.js + Express + pg`) conectado a la base de datos PostgreSQL del gestor administrativo (`v_inventory_availability` e `inventory_reservations`), además de `docker-compose.yml` para levantar todo junto. También puede probarse en modo mock con `VITE_USE_MOCK=true`. Ver [Primeros pasos](Primeros-pasos).
 
 ## Por dónde empezar
 
@@ -56,5 +56,5 @@ El trabajo se organiza en **cuatro hitos** de GitHub (milestones). Cada hito agr
 ---
 
 <p align="center">
-  <sub>Última revisión: 16 de noviembre de 2026</sub>
+  <sub>Última revisión: 29 de noviembre de 2026</sub>
 </p>
