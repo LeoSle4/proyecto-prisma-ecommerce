@@ -1,130 +1,106 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { changeCart, reconcileCart } from './cartState';
-import {
-  findVariantInCatalog,
-  getDemoCartItems,
-  getProducts,
-} from '../../feature/catalog/services/catalogService';
-import { USE_MOCK } from '../api/apiClient';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { changeCart, reconcileCart, sanitizeSelection } from './cartState';
+import { createVariantResolver, getProducts } from '../../feature/catalog/services/catalogService';
 
-const STORAGE_KEY = USE_MOCK ? 'prisma_store_demo_cart_v1' : 'prisma_store_cart_v1';
-
+// Namespace exclusivo de la API: los IDs demo nunca se migran a PostgreSQL.
+const STORAGE_KEY = 'prisma_store_api_cart_v2';
 const CartContext = createContext(null);
 
 function loadInitialCart() {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return getDemoCartItems();
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : getDemoCartItems();
-  } catch {
-    return getDemoCartItems();
-  }
-}
-
-function saveCartToStorage(items) {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-  } catch {
-    // Funciona en memoria si localStorage está bloqueado o sin espacio
-  }
+  try { return sanitizeSelection(JSON.parse(window.localStorage.getItem(STORAGE_KEY))); }
+  catch { return []; }
 }
 
 export function CartProvider({ children }) {
-  const [items, setItems] = useState(() => {
-    const initial = loadInitialCart();
-    return USE_MOCK ? reconcileCart(initial, findVariantInCatalog) : initial;
-  });
+  const [items, setItems] = useState(loadInitialCart);
+  const currentItems = useRef(items);
   const [isOpen, setIsOpen] = useState(false);
+  const [status, setStatus] = useState('loading');
+  const [error, setError] = useState('');
+  const pending = useRef(false);
+  const generation = useRef(0);
 
-  // En modo API real, precarga el catálogo y reconcilia el carrito con el stock vigente de la BD
-  useEffect(() => {
-    if (USE_MOCK) return undefined;
-    let cancelled = false;
-    getProducts()
-      .then(() => {
-        if (!cancelled) {
-          setItems((current) => reconcileCart(current, findVariantInCatalog));
-        }
-      })
-      .catch(() => {
-        // Si el backend no responde todavía, se conservan los ítems guardados en localStorage
-      });
-    return () => {
-      cancelled = true;
-    };
+  const commit = useCallback((next) => {
+    currentItems.current = next;
+    setItems(next);
   }, []);
 
-  const openCart = useCallback(() => {
-    setItems((current) => reconcileCart(current, findVariantInCatalog));
-    setIsOpen(true);
-  }, []);
-  const closeCart = useCallback(() => setIsOpen(false), []);
+  // Una operación a la vez; quitar/vaciar sigue disponible durante una petición.
+  const synchronize = useCallback(async (operation) => {
+    if (pending.current) return null;
+    pending.current = true;
+    const ticket = generation.current;
+    setStatus('loading');
+    setError('');
+    try {
+      const products = await getProducts();
+      if (ticket !== generation.current) return null;
+      const resolve = createVariantResolver(products);
+      let next = reconcileCart(currentItems.current, resolve);
+      if (operation) next = operation(next, resolve);
+      commit(next);
+      setStatus('ready');
+      return next;
+    } catch (failure) {
+      if (ticket === generation.current) {
+        setError(failure.message || 'No pudimos verificar tu carrito.');
+        setStatus('error');
+      }
+      return null;
+    } finally {
+      pending.current = false;
+    }
+  }, [commit]);
 
+  useEffect(() => { void synchronize(); }, [synchronize]);
   useEffect(() => {
-    saveCartToStorage(items);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(sanitizeSelection(items)));
+    } catch { /* Sigue funcionando en memoria. */ }
   }, [items]);
 
-  const addItem = useCallback((id, quantity = 1) => {
-    setItems((items) => changeCart(items, id, quantity, findVariantInCatalog, 'add'));
-  }, []);
-
-  const removeItem = useCallback((variantId) => {
-    const numericId = Number(variantId);
-    setItems((prevItems) => prevItems.filter((item) => item.variantId !== numericId));
-  }, []);
-
-  const updateQuantity = useCallback((id, quantity) => {
-    setItems((items) => changeCart(items, id, quantity, findVariantInCatalog));
-  }, []);
-
+  const refreshCart = useCallback(() => synchronize(), [synchronize]);
+  const openCart = useCallback(() => {
+    setIsOpen(true);
+    void synchronize();
+  }, [synchronize]);
+  const closeCart = useCallback(() => setIsOpen(false), []);
+  const addItem = useCallback(async (id, quantity = 1) => {
+    let added = false;
+    const next = await synchronize((rows, resolve) => {
+      const before = rows.find((row) => row.variantId === Number(id))?.quantity || 0;
+      const result = changeCart(rows, id, quantity, resolve, 'add');
+      added = (result.find((row) => row.variantId === Number(id))?.quantity || 0) > before;
+      return result;
+    });
+    return Boolean(next && added);
+  }, [synchronize]);
+  const updateQuantity = useCallback((id, quantity) =>
+    synchronize((rows, resolve) => rows.some((row) => row.variantId === Number(id))
+      ? changeCart(rows, id, quantity, resolve) : rows), [synchronize]);
+  const removeItem = useCallback((id) => {
+    commit(currentItems.current.filter((item) => item.variantId !== Number(id)));
+  }, [commit]);
   const clear = useCallback(() => {
-    setItems([]);
-  }, []);
+    generation.current += 1;
+    commit([]);
+    setStatus('ready');
+    setError('');
+  }, [commit]);
 
-  const totalItems = useMemo(
-    () => items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0),
-    [items],
-  );
-
-  const subtotal = useMemo(
-    () =>
-      Number(
-        items
-          .reduce((sum, item) => {
-            const catalogInfo = findVariantInCatalog(item.variantId);
-            const unitPrice = catalogInfo?.salePrice ?? (Number(item.salePrice) || 0);
-            return sum + (item.unavailable ? 0 : unitPrice) * (Number(item.quantity) || 0);
-          }, 0)
-          .toFixed(2),
-      ),
-    [items],
-  );
-
-  const value = useMemo(
-    () => ({
-      items,
-      isOpen, openCart, closeCart,
-      canCheckout: items.length > 0 && items.every((item) => !item.unavailable),
-      addItem,
-      removeItem,
-      updateQuantity,
-      clear,
-      totalItems,
-      subtotal,
-    }),
-    [items, addItem, removeItem, updateQuantity, clear, totalItems, subtotal, isOpen, openCart, closeCart],
-  );
-
-  return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
+  const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
+  const subtotal = Number(items.reduce((sum, item) =>
+    sum + (item.unavailable ? 0 : (item.salePrice || 0) * item.quantity), 0).toFixed(2));
+  const canCheckout = status === 'ready' && items.length > 0 && items.every((item) => !item.unavailable);
+  return <CartContext.Provider value={{
+    items, isOpen, openCart, closeCart, addItem, updateQuantity, removeItem, clear,
+    totalItems, subtotal, canCheckout, status, error, refreshCart,
+  }}>{children}</CartContext.Provider>;
 }
 
 export function useCart() {
   const context = useContext(CartContext);
-  if (!context) {
-    throw new Error('useCart debe usarse dentro de un CartProvider');
-  }
+  if (!context) throw new Error('useCart debe usarse dentro de un CartProvider');
   return context;
 }
-
 export { CartContext };

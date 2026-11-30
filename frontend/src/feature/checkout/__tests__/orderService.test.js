@@ -1,57 +1,55 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { orderService } from '../services/orderService';
 
 const payload = {
-  customerName: 'María Núñez',
-  customerPhone: '987654321',
-  shippingAddress: 'Jr. General Prado 450',
-  items: [{ variantId: 201, quantity: 2, salePrice: 59.9 }],
+  requestKey: '11111111-1111-4111-8111-111111111111',
+  customerName: 'María Núñez', customerPhone: '987654321',
+  shippingAddress: 'Jr. General Prado 450', deliveryScope: 'NACIONAL',
+  items: [{ variantId: 201, quantity: 2, salePrice: 0.01 }],
 };
-
-describe('orderService (mock mode)', () => {
-  it('creates an order with a WEB-2026-XXXXX code and retrievable by code', async () => {
+afterEach(() => vi.unstubAllGlobals());
+function respond(body, status = 200) {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status })));
+}
+describe('orderService API', () => {
+  it('envía IDs y cantidades, adapta ámbito y conserva requestKey', async () => {
+    respond({ code: 'WEB-2026-00001', deliveryScope: 'NATIONAL' });
     const order = await orderService.createOrder(payload);
-    expect(order.code).toMatch(/^WEB-2026-\d{5}$/);
-    expect(order.status).toBe('PENDING');
-    const fetched = await orderService.getOrderByCode(order.code.toLowerCase());
-    expect(fetched.code).toBe(order.code);
+    const [url, options] = fetch.mock.calls[0];
+    expect(url).toContain('/api/public/orders');
+    expect(options.method).toBe('POST');
+    const body = JSON.parse(options.body);
+    expect(body.items).toEqual([{ variantId: 201, quantity: 2 }]);
+    expect(body.deliveryScope).toBe('NATIONAL');
+    expect(body.requestKey).toBe(payload.requestKey);
+    expect(order.deliveryScope).toBe('NACIONAL');
   });
-
-  it('rejects an empty cart', async () => {
-    await expect(orderService.createOrder({ ...payload, items: [] })).rejects.toThrow(/vacío/);
+  it('admite entrega local', async () => {
+    respond({ deliveryScope: 'LOCAL' });
+    expect((await orderService.createOrder({ ...payload, deliveryScope: 'LOCAL' })).deliveryScope).toBe('LOCAL');
   });
-
-  it('rejects invalid phone', async () => {
-    await expect(
-      orderService.createOrder({ ...payload, customerPhone: '123' }),
-    ).rejects.toThrow(/celular/);
-  });
-
-  it('throws a 404 for unknown codes', async () => {
-    await expect(orderService.getOrderByCode('WEB-2026-99999')).rejects.toMatchObject({
-      status: 404,
-    });
-  });
-
   it.each([
-    ['WEB-2026-00001', 'PENDING'],
-    ['WEB-2026-00002', 'PREPARING'],
-    ['WEB-2026-00003', 'SHIPPED'],
-    ['WEB-2026-00004', 'DELIVERED'],
-    ['WEB-2026-00005', 'CANCELLED'],
-  ])('serves demo order %s with status %s', async (code, status) => {
-    const order = await orderService.getOrderByCode(code);
-    expect(order.status).toBe(status);
-    expect(order.code).toBe(code);
+    [null, /inválidos/],
+    [{ ...payload, customerName: '' }, /nombre/],
+    [{ ...payload, customerPhone: '123' }, /celular/],
+    [{ ...payload, shippingAddress: '' }, /dirección/],
+    [{ ...payload, items: [] }, /vacío/],
+  ])('valida antes de enviar', async (value, message) => {
+    respond({});
+    await expect(orderService.createOrder(value)).rejects.toThrow(message);
+    expect(fetch).not.toHaveBeenCalled();
   });
-
-  it('includes courier data for shipped orders', async () => {
-    const shipped = await orderService.getOrderByCode('WEB-2026-00003');
-    expect(shipped.courier).toBeTruthy();
-    expect(shipped.trackingNumber).toBeTruthy();
+  it('consulta el pedido real normalizando su código', async () => {
+    respond({ code: 'WEB-2026-00001' });
+    await orderService.getOrderByCode(' web-2026-00001 ');
+    expect(fetch.mock.calls[0][0]).toContain('/orders/WEB-2026-00001');
   });
-
-  it.each(['constructor', '__proto__', 'toString'])('does not resolve inherited name %s', async (name) => {
-    await expect(orderService.getOrderByCode(name)).rejects.toMatchObject({ status: 404 });
+  it.each([400, 404, 409, 500])('conserva error HTTP %s y details', async (status) => {
+    respond({ message: 'No disponible', details: { variantId: 201 } }, status);
+    await expect(orderService.createOrder(payload)).rejects.toMatchObject({ status, details: { variantId: 201 } });
+  });
+  it('no crea pedidos ficticios si falla la red', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    await expect(orderService.createOrder(payload)).rejects.toThrow('Failed to fetch');
   });
 });
