@@ -7,8 +7,13 @@ import { toPublicTracking } from '../utils/orderPrivacy.js';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+// Caps that keep a single anonymous order from reserving the whole catalog
+const MAX_QUANTITY_PER_VARIANT = 10;
+const MAX_ORDER_LINES = 20;
+const QUANTITY_LIMIT_MESSAGE = `Puedes pedir hasta ${MAX_QUANTITY_PER_VARIANT} unidades por producto.`;
+
 export const createOrderSchema = z.object({
-  requestKey: z.string().trim().optional(),
+  requestKey: z.string().trim().max(64).optional(),
   customerName: z
     .string()
     .trim()
@@ -21,18 +26,20 @@ export const createOrderSchema = z.object({
   shippingAddress: z
     .string()
     .trim()
-    .min(5, 'Ingresa una dirección de entrega válida.'),
-  reference: z.string().trim().optional().default(''),
+    .min(5, 'Ingresa una dirección de entrega válida.')
+    .max(200, 'La dirección de entrega es demasiado larga.'),
+  reference: z.string().trim().max(200, 'La referencia es demasiado larga.').optional().default(''),
   deliveryScope: z.enum(['LOCAL', 'NATIONAL']).default('LOCAL'),
   requestedPaymentMethod: z.enum(['EFECTIVO', 'YAPE', 'PLIN', 'TARJETA']).default('YAPE'),
   items: z
     .array(
       z.object({
         variantId: z.coerce.number().int().positive(),
-        quantity: z.coerce.number().int().positive(),
+        quantity: z.coerce.number().int().positive().max(MAX_QUANTITY_PER_VARIANT, QUANTITY_LIMIT_MESSAGE),
       }),
     )
-    .min(1, 'Tu carrito está vacío.'),
+    .min(1, 'Tu carrito está vacío.')
+    .max(MAX_ORDER_LINES, `Un pedido admite hasta ${MAX_ORDER_LINES} líneas.`),
 });
 
 function normalizeUuid(rawKey) {
@@ -174,6 +181,9 @@ export async function createPublicOrder(rawPayload) {
   const data = parsed.data;
   const requestKey = normalizeUuid(data.requestKey);
   const items = mergeDuplicateItems(data.items);
+  if (items.some((item) => item.quantity > MAX_QUANTITY_PER_VARIANT)) {
+    throw new HttpError(400, QUANTITY_LIMIT_MESSAGE);
+  }
   const reference = data.reference || 'Sin referencia';
 
   return withTransaction(async (client) => {

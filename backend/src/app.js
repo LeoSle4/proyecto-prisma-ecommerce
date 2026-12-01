@@ -8,6 +8,7 @@ import { HttpError } from './utils/mappers.js';
 
 export function createApp() {
   const app = express();
+  app.set('trust proxy', env.trustProxy);
 
   app.use(
     cors({

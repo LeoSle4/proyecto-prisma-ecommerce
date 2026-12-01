@@ -1,0 +1,33 @@
+name: Cargar datos de demostración
+
+# Manual only: loads demo products into the Neon database after the ERP created the schema
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: seed-demo
+  cancel-in-progress: false
+
+jobs:
+  seed:
+    name: Datos demo en Neon
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      NEON_DIRECT_URL: ${{ secrets.NEON_DIRECT_URL }}
+      STORE_URL: ${{ vars.STORE_URL }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Verificar configuración
+        run: |
+          if [ -z "$NEON_DIRECT_URL" ] || [ -z "$STORE_URL" ]; then
+            echo "::error::Define el secreto NEON_DIRECT_URL y la variable STORE_URL"
+            exit 1
+          fi
+      - name: Cargar productos, stock e imágenes
+        run: |
+          psql "$NEON_DIRECT_URL" -v ON_ERROR_STOP=1 -v store_url="${STORE_URL%/}" \
+            -f docker/postgres/init/03_datos_demo_ecommerce.sql

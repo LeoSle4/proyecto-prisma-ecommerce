@@ -25,6 +25,10 @@ export const env = {
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean),
+  orderRateLimitMax: Number(process.env.ORDER_RATE_LIMIT_MAX) || 10,
+  orderLookupRateLimitMax: Number(process.env.ORDER_LOOKUP_RATE_LIMIT_MAX) || 30,
+  // Number of reverse proxies in front of the app, used to read the client IP
+  trustProxy: Number(process.env.TRUST_PROXY) || 0,
   systemUserId: process.env.ECOMMERCE_SYSTEM_USER_ID
     ? Number(process.env.ECOMMERCE_SYSTEM_USER_ID)
     : null,
