@@ -21,21 +21,29 @@ Cómo está organizado el frontend y por qué. La idea central es simple: **las 
 ## Estructura de carpetas
 
 ```text
-frontend/src/
-├── core/
-│   ├── api/          apiClient.js: fetch, errores y el interruptor VITE_USE_MOCK
-│   ├── context/      CartContext y ToastContext
-│   └── routes/       AppRouter.jsx (HashRouter)
-├── feature/          una carpeta por módulo de negocio
-│   ├── home/         Portada
-│   ├── catalog/      Catálogo, detalle de producto y catalogService (+ mockCatalog.json)
-│   ├── checkout/     Checkout, confirmación, orderService y esquema de validación
-│   ├── tracking/     Seguimiento de pedido (timeline)
-│   └── system/       Página 404
-└── shared/
-    ├── components/   Button, Input, Badge, Modal, EmptyState, ProductCard, Header, Footer...
-    ├── constants/    Líneas de negocio, estados de pedido, datos de contacto
-    └── utils/        formatters, validators y zodResolver
+proyecto-prisma-ecommerce/
+├── backend/src/
+│   ├── config/       env.js y pool PostgreSQL (Neon Tech o Postgres local)
+│   ├── routes/       /api/public/catalog y /api/public/orders
+│   ├── services/     catalogService (v_inventory_availability) y orderService (inventory_reservations)
+│   └── utils/        mappers entre esquema del gestor y contrato e-commerce
+├── docker/           esquema DDL V1 + semilla V2 del gestor para pruebas locales
+└── frontend/src/
+    ├── core/
+    │   ├── api/          apiClient.js: fetch, errores y el interruptor VITE_USE_MOCK
+    │   ├── context/      CartContext y ToastContext
+    │   └── routes/       AppRouter.jsx (HashRouter)
+    ├── feature/          una carpeta por módulo de negocio
+    │   ├── home/         Portada
+    │   ├── catalog/      Catálogo, detalle de producto y catalogService (+ mockCatalog.json)
+    │   ├── cart/         CartDrawer
+    │   ├── checkout/     Checkout, confirmación, orderService y esquema de validación
+    │   ├── tracking/     Seguimiento de pedido (timeline)
+    │   └── system/       Página 404
+    └── shared/
+        ├── components/   Button, Input, Badge, Modal, EmptyState, ProductCard, Header, Footer...
+        ├── constants/    Líneas de negocio, estados de pedido, datos de contacto
+        └── utils/        formatters, validators, productUtils y zodResolver
 ```
 
 > [!TIP]

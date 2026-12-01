@@ -116,7 +116,7 @@ export function MobileMenu({ isOpen, onClose }) {
             </div>
 
             <NavLink
-              to="/pedido/WEB-2026-00001"
+              to="/pedido"
               onClick={onClose}
               className={({ isActive }) =>
                 `nav-item min-h-11 ${

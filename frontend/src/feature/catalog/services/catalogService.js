@@ -1,147 +1,40 @@
-import { apiClient, simulateNetworkDelay, USE_MOCK } from '../../../core/api/apiClient';
-import mockCatalog from './mockCatalog.json';
+import { apiClient } from '../../../core/api/apiClient';
 
-// Carrito inicial de demostración: tallas, precios y cantidades diferentes.
-export function getDemoCartItems() {
-  return USE_MOCK ? [
-    { variantId: 102, quantity: 1 },
-    { variantId: 201, quantity: 2 },
-    { variantId: 302, quantity: 1 },
-  ] : [];
-}
-
-export async function getProducts(filters = {}) {
-  if (USE_MOCK) {
-    await simulateNetworkDelay();
-    let results = [...mockCatalog];
-
-    if (filters.line) {
-      const normalizedLine = String(filters.line).toUpperCase();
-      results = results.filter((product) => product.line === normalizedLine);
-    }
-
-    if (filters.category) {
-      results = results.filter(
-        (product) =>
-          product.category.toLowerCase() === String(filters.category).toLowerCase(),
-      );
-    }
-
-    if (filters.size) {
-      const size = String(filters.size).toLowerCase();
-      results = results.filter((product) =>
-        product.variants.some((variant) => variant.size.toLowerCase() === size),
-      );
-    }
-
-    if (filters.search) {
-      const term = String(filters.search).toLowerCase().trim();
-      results = results.filter(
-        (product) =>
-          product.name.toLowerCase().includes(term) ||
-          product.category.toLowerCase().includes(term),
-      );
-    }
-
-    if (filters.sort === 'price-asc' || filters.sort === 'price-desc') {
-      const direction = filters.sort === 'price-asc' ? 1 : -1;
-      results.sort((first, second) => {
-        const firstPrice = Math.min(...first.variants.map((variant) => variant.salePrice));
-        const secondPrice = Math.min(...second.variants.map((variant) => variant.salePrice));
-        return (firstPrice - secondPrice) * direction;
-      });
-    } else if (filters.sort === 'newest') {
-      results.sort((first, second) => {
-        const firstDate = Date.parse(first.createdAt || first.created_at || '');
-        const secondDate = Date.parse(second.createdAt || second.created_at || '');
-
-        if (Number.isFinite(firstDate) && Number.isFinite(secondDate)) {
-          return secondDate - firstDate;
-        }
-
-        return Number(second.id) - Number(first.id);
-      });
-    }
-
-    return results;
-  }
-
+export async function getProducts(filters = {}, options = {}) {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(filters)) {
-    if (value !== undefined && value !== null && value !== '') {
-      params.set(key, String(value));
-    }
+    if (value !== undefined && value !== null && value !== '') params.set(key, String(value));
   }
   const query = params.toString();
-  return apiClient(`/api/public/catalog/products${query ? `?${query}` : ''}`);
+  const products = await apiClient(`/api/public/catalog/products${query ? `?${query}` : ''}`, options);
+  if (!Array.isArray(products) || products.some((p) => !p || !Array.isArray(p.variants))) {
+    throw new Error('La respuesta del catálogo no es válida.');
+  }
+  return products;
 }
 
-export async function getProductBySlug(slug) {
-  if (USE_MOCK) {
-    await simulateNetworkDelay();
-    const product = mockCatalog.find((item) => item.slug === slug);
-    if (!product) {
-      const error = new Error('Producto no encontrado');
-      error.status = 404;
-      throw error;
-    }
-    return product;
-  }
-
-  // NOTA: Ruta provisional sujeta a definición del backend público.
-  // return apiClient(`/api/public/catalog/products/${encodeURIComponent(slug)}`);
-  return apiClient(`/api/public/catalog/products/${encodeURIComponent(slug)}`);
+export function getProductBySlug(slug, options = {}) {
+  return apiClient(`/api/public/catalog/products/${encodeURIComponent(slug)}`, options);
 }
 
-export async function getCategories() {
-  if (USE_MOCK) {
-    await simulateNetworkDelay();
-    const categoryMap = new Map();
-
-    for (const product of mockCatalog) {
-      const key = `${product.line}:${product.category}`;
-      if (!categoryMap.has(key)) {
-        categoryMap.set(key, {
-          line: product.line,
-          name: product.category,
-        });
-      }
-    }
-
-    return Array.from(categoryMap.values());
-  }
-
-  // NOTA: Ruta provisional sujeta a definición del backend público.
-  // return apiClient('/api/public/catalog/categories');
+export function getCategories() {
   return apiClient('/api/public/catalog/categories');
 }
 
-export function findVariantInCatalog(variantId) {
-  const numericId = Number(variantId);
-  for (const product of mockCatalog) {
-    const variant = product.variants.find((item) => item.id === numericId);
-    if (variant) {
-      return {
-        variantId: variant.id,
-        productId: product.id,
-        slug: product.slug,
-        name: product.name,
-        image: product.images?.[0] || '',
-        line: product.line,
-        category: product.category,
-        size: variant.size,
-        color: variant.color,
-        salePrice: variant.salePrice,
-        availableStock: variant.availableStock,
-      };
+// Resolver aislado por respuesta: una búsqueda filtrada nunca invalida el carrito.
+export function createVariantResolver(products) {
+  const variants = new Map();
+  for (const product of products) {
+    for (const variant of product.variants) {
+      variants.set(Number(variant.id), {
+        variantId: Number(variant.id), productId: Number(product.id),
+        slug: product.slug, name: product.name, image: product.images?.[0] || '',
+        size: variant.size, color: variant.color,
+        salePrice: Number(variant.salePrice), availableStock: Number(variant.availableStock),
+      });
     }
   }
-  return null;
+  return (id) => variants.get(Number(id)) || null;
 }
 
-export const catalogService = {
-  getProducts,
-  getProductBySlug,
-  getCategories,
-  findVariantInCatalog,
-};
+export const catalogService = { getProducts, getProductBySlug, getCategories };

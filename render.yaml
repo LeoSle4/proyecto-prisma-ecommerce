@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: tienda-prisma-api
+    runtime: docker
+    plan: free
+    # Same region as the database
+    region: ohio
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: DB_SSL
+        value: "true"
+      - key: CORS_ORIGIN
+        sync: false
+      - key: TRUST_PROXY
+        value: "1"
+      - key: PORT
+        value: "3000"
