@@ -22,6 +22,11 @@ describe('mappers de catálogo, portada (M1) y búsqueda global (M8)', () => {
     assert.equal(extractProductIdFromSlug('sin-numero'), null);
   });
 
+  it('recorta los separadores de los extremos del slug', () => {
+    assert.equal(buildProductSlug(7, '  -- Arnés Menta !! '), 'arnes-menta-7');
+    assert.equal(buildProductSlug(8, '---'), 'producto-8');
+  });
+
   it('mapea las categorías canónicas del gestor hacia líneas del e-commerce', () => {
     assert.equal(mapCategoryToLine('Ropa Juvenil Femenina'), 'FEMENINA');
     assert.equal(mapCategoryToLine('Ropa Urbana'), 'URBANA');
