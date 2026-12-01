@@ -37,7 +37,8 @@ export function slugifyText(value = '') {
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
+    // Runs are already collapsed above; a quantifier here would allow polynomial backtracking
+    .replace(/^-|-$/g, '');
 }
 
 /**
