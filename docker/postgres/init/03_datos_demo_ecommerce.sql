@@ -5,76 +5,83 @@
 -- 3 categorías canónicas V2 (02_datos_iniciales.sql) sin alterar Neon Tech.
 -- =====================================================================
 
+-- Image base URL. Pass -v store_url=https://your-store.example when running with psql;
+-- without it the images are served as relative paths from the storefront (/products/<file>).
+\if :{?store_url}
+\else
+  \set store_url ''
+\endif
+
 -- 1. Productos de Moda Femenina ('Ropa Juvenil Femenina')
 INSERT INTO products (category_id, name, description, image_url, is_active)
-SELECT c.id, 'Blusa de satén cuello halter Perla', 'Blusa fluida en satén suave con caída ligera y acabado perlado, ideal para salidas de noche o looks semiformales.', 'https://i.pinimg.com/736x/93/93/c7/9393c7cd881cd60caa6c8a3a5b7f2476.jpg', true
+SELECT c.id, 'Blusa de satén cuello halter Perla', 'Blusa fluida en satén suave con caída ligera y acabado perlado, ideal para salidas de noche o looks semiformales.', NULL, true
 FROM categories c WHERE c.name = 'Ropa Juvenil Femenina'
   AND NOT EXISTS (SELECT 1 FROM products p WHERE p.name = 'Blusa de satén cuello halter Perla');
 
 INSERT INTO products (category_id, name, description, image_url, is_active)
-SELECT c.id, 'Vestido midi tejido rib Negro', 'Vestido midi en tejido rib elástico que se adapta a la silueta con abertura lateral discreta.', 'https://i.pinimg.com/1200x/78/1f/65/781f653c8ecd9952cf9c25919c0cc2b4.jpg', true
+SELECT c.id, 'Vestido midi tejido rib Negro', 'Vestido midi en tejido rib elástico que se adapta a la silueta con abertura lateral discreta.', NULL, true
 FROM categories c WHERE c.name = 'Ropa Juvenil Femenina'
   AND NOT EXISTS (SELECT 1 FROM products p WHERE p.name = 'Vestido midi tejido rib Negro');
 
 INSERT INTO products (category_id, name, description, image_url, is_active)
-SELECT c.id, 'Pantalón palazzo de lino Arena', 'Pantalón de tiro alto y pierna ancha confeccionado en mezcla fresca de lino para máxima comodidad.', 'https://i.pinimg.com/1200x/f0/14/50/f01450f11b4fc939eeb6e03a8ec68914.jpg', true
+SELECT c.id, 'Pantalón palazzo de lino Arena', 'Pantalón de tiro alto y pierna ancha confeccionado en mezcla fresca de lino para máxima comodidad.', NULL, true
 FROM categories c WHERE c.name = 'Ropa Juvenil Femenina'
   AND NOT EXISTS (SELECT 1 FROM products p WHERE p.name = 'Pantalón palazzo de lino Arena');
 
 INSERT INTO products (category_id, name, description, image_url, is_active)
-SELECT c.id, 'Conjunto sastre chaleco y pantalón Hielo', 'Set de dos piezas con chaleco entallado de botones y pantalón recto en tono azul hielo.', 'https://i.pinimg.com/736x/c1/b1/cb/c1b1cb6c35a60c9f66b630b3e22512ff.jpg', true
+SELECT c.id, 'Conjunto sastre chaleco y pantalón Hielo', 'Set de dos piezas con chaleco entallado de botones y pantalón recto en tono azul hielo.', NULL, true
 FROM categories c WHERE c.name = 'Ropa Juvenil Femenina'
   AND NOT EXISTS (SELECT 1 FROM products p WHERE p.name = 'Conjunto sastre chaleco y pantalón Hielo');
 
 INSERT INTO products (category_id, name, description, image_url, is_active)
-SELECT c.id, 'Cárdigan corto tejido punto Lavanda', 'Chompa abierta tipo cárdigan en punto suave con botones nacarados.', 'https://i.pinimg.com/1200x/0d/e9/b8/0de9b870a3d5ccdd2b72c41c5c30c4d1.jpg', true
+SELECT c.id, 'Cárdigan corto tejido punto Lavanda', 'Chompa abierta tipo cárdigan en punto suave con botones nacarados.', NULL, true
 FROM categories c WHERE c.name = 'Ropa Juvenil Femenina'
   AND NOT EXISTS (SELECT 1 FROM products p WHERE p.name = 'Cárdigan corto tejido punto Lavanda');
 
 -- 2. Productos de Moda Urbana ('Ropa Urbana')
 INSERT INTO products (category_id, name, description, image_url, is_active)
-SELECT c.id, 'Polera oversize negra', 'Polera con capucha en algodón franela pesado de corte oversize y bolsillo canguro.', 'https://i.pinimg.com/736x/9b/fa/63/9bfa63ae9208e89cc8c95ed6900271a0.jpg', true
+SELECT c.id, 'Polera oversize negra', 'Polera con capucha en algodón franela pesado de corte oversize y bolsillo canguro.', NULL, true
 FROM categories c WHERE c.name = 'Ropa Urbana'
   AND NOT EXISTS (SELECT 1 FROM products p WHERE p.name = 'Polera oversize negra');
 
 INSERT INTO products (category_id, name, description, image_url, is_active)
-SELECT c.id, 'Polo boxy fit algodón pesado Blanco', 'Polo urbano de corte cuadrado en jersey 20/1 peinado con cuello rib reforzado.', 'https://i.pinimg.com/1200x/2f/ae/9a/2fae9a69d66ce286aea5db49404d85fe.jpg', true
+SELECT c.id, 'Polo boxy fit algodón pesado Blanco', 'Polo urbano de corte cuadrado en jersey 20/1 peinado con cuello rib reforzado.', NULL, true
 FROM categories c WHERE c.name = 'Ropa Urbana'
   AND NOT EXISTS (SELECT 1 FROM products p WHERE p.name = 'Polo boxy fit algodón pesado Blanco');
 
 INSERT INTO products (category_id, name, description, image_url, is_active)
-SELECT c.id, 'Jogger cargo ripstop Grafito', 'Pantalón jogger con múltiples bolsillos laterales con tapeta y ajuste elástico en tobillos.', 'https://i.pinimg.com/1200x/a7/e1/85/a7e1851b8d75156d8e2f2fc48b6673fd.jpg', true
+SELECT c.id, 'Jogger cargo ripstop Grafito', 'Pantalón jogger con múltiples bolsillos laterales con tapeta y ajuste elástico en tobillos.', NULL, true
 FROM categories c WHERE c.name = 'Ropa Urbana'
   AND NOT EXISTS (SELECT 1 FROM products p WHERE p.name = 'Jogger cargo ripstop Grafito');
 
 INSERT INTO products (category_id, name, description, image_url, is_active)
-SELECT c.id, 'Casaca cortaviento reflectiva Hielo', 'Cortaviento ligero impermeable con detalles reflectivos y forro de malla transpirable.', 'https://i.pinimg.com/1200x/e0/56/48/e056481895291b527c0a80640a535c63.jpg', true
+SELECT c.id, 'Casaca cortaviento reflectiva Hielo', 'Cortaviento ligero impermeable con detalles reflectivos y forro de malla transpirable.', NULL, true
 FROM categories c WHERE c.name = 'Ropa Urbana'
   AND NOT EXISTS (SELECT 1 FROM products p WHERE p.name = 'Casaca cortaviento reflectiva Hielo');
 
 INSERT INTO products (category_id, name, description, image_url, is_active)
-SELECT c.id, 'Gorra urbana bordada Prisma Negra', 'Gorra de seis paneles en gabardina de algodón con visera curva y regulador metálico.', 'https://i.pinimg.com/736x/12/27/a0/1227a08e80e2e6d724d1b7c88cb99bcf.jpg', true
+SELECT c.id, 'Gorra urbana bordada Prisma Negra', 'Gorra de seis paneles en gabardina de algodón con visera curva y regulador metálico.', NULL, true
 FROM categories c WHERE c.name = 'Ropa Urbana'
   AND NOT EXISTS (SELECT 1 FROM products p WHERE p.name = 'Gorra urbana bordada Prisma Negra');
 
 -- 3. Productos de Mascotas ('Ropa de Mascotas')
 INSERT INTO products (category_id, name, description, image_url, is_active)
-SELECT c.id, 'Polera polar térmica para mascota Celeste', 'Abrigo polar suave con abertura para correa y ajuste cómodo en el pecho para días fríos.', 'https://i.pinimg.com/1200x/6d/92/e2/6d92e2ad15d06c548230a8ddf1646b25.jpg', true
+SELECT c.id, 'Polera polar térmica para mascota Celeste', 'Abrigo polar suave con abertura para correa y ajuste cómodo en el pecho para días fríos.', NULL, true
 FROM categories c WHERE c.name = 'Ropa de Mascotas'
   AND NOT EXISTS (SELECT 1 FROM products p WHERE p.name = 'Polera polar térmica para mascota Celeste');
 
 INSERT INTO products (category_id, name, description, image_url, is_active)
-SELECT c.id, 'Arnés acolchado antitirones Menta', 'Arnés ergonómico de malla respirable con doble anillo de seguridad y bandas reflectivas.', 'https://i.pinimg.com/736x/03/20/be/0320be162d035b8c0484c45901d84694.jpg', true
+SELECT c.id, 'Arnés acolchado antitirones Menta', 'Arnés ergonómico de malla respirable con doble anillo de seguridad y bandas reflectivas.', NULL, true
 FROM categories c WHERE c.name = 'Ropa de Mascotas'
   AND NOT EXISTS (SELECT 1 FROM products p WHERE p.name = 'Arnés acolchado antitirones Menta');
 
 INSERT INTO products (category_id, name, description, image_url, is_active)
-SELECT c.id, 'Cama relajante tipo dona Gris Perla', 'Cama circular de felpa larga ultra suave con base antideslizante y relleno hipoalergénico.', 'https://i.pinimg.com/1200x/52/02/46/520246f1ec8bd80316b249b62bf0d21f.jpg', true
+SELECT c.id, 'Cama relajante tipo dona Gris Perla', 'Cama circular de felpa larga ultra suave con base antideslizante y relleno hipoalergénico.', NULL, true
 FROM categories c WHERE c.name = 'Ropa de Mascotas'
   AND NOT EXISTS (SELECT 1 FROM products p WHERE p.name = 'Cama relajante tipo dona Gris Perla');
 
 INSERT INTO products (category_id, name, description, image_url, is_active)
-SELECT c.id, 'Casaca impermeable con capucha Amarillo', 'Poncho ligero resistente al agua con broches fáciles en el pecho y tiras reflectivas.', 'https://i.pinimg.com/1200x/a8/42/10/a842100e68bd34a3ec2e93fbd2d44527.jpg', true
+SELECT c.id, 'Casaca impermeable con capucha Amarillo', 'Poncho ligero resistente al agua con broches fáciles en el pecho y tiras reflectivas.', NULL, true
 FROM categories c WHERE c.name = 'Ropa de Mascotas'
   AND NOT EXISTS (SELECT 1 FROM products p WHERE p.name = 'Casaca impermeable con capucha Amarillo');
 
@@ -243,3 +250,23 @@ INSERT INTO product_variants (product_id, sku, size_label, color_label, cost_pri
 SELECT p.id, 'MAS-IMP-T5-AMA', 'Talla 5', 'Amarillo', 20.0000, 42.00, 0, true
 FROM products p WHERE p.name = 'Casaca impermeable con capucha Amarillo'
 ON CONFLICT (sku) DO NOTHING;
+
+-- Product images: the INSERTs above leave image_url empty, so this also fixes rows that already exist.
+-- The last three products come from the ERP test-data migration (V3) and are skipped if absent.
+UPDATE products SET image_url = :'store_url' || '/products/blusa-de-saten-cuello-halter-perla.jpg' WHERE name = 'Blusa de satén cuello halter Perla';
+UPDATE products SET image_url = :'store_url' || '/products/vestido-midi-tejido-rib-negro.jpg' WHERE name = 'Vestido midi tejido rib Negro';
+UPDATE products SET image_url = :'store_url' || '/products/pantalon-palazzo-de-lino-arena.jpg' WHERE name = 'Pantalón palazzo de lino Arena';
+UPDATE products SET image_url = :'store_url' || '/products/conjunto-sastre-chaleco-y-pantalon-hielo.jpg' WHERE name = 'Conjunto sastre chaleco y pantalón Hielo';
+UPDATE products SET image_url = :'store_url' || '/products/cardigan-corto-tejido-punto-lavanda.jpg' WHERE name = 'Cárdigan corto tejido punto Lavanda';
+UPDATE products SET image_url = :'store_url' || '/products/polera-oversize-negra.jpg' WHERE name = 'Polera oversize negra';
+UPDATE products SET image_url = :'store_url' || '/products/polo-boxy-fit-algodon-pesado-blanco.jpg' WHERE name = 'Polo boxy fit algodón pesado Blanco';
+UPDATE products SET image_url = :'store_url' || '/products/jogger-cargo-ripstop-grafito.jpg' WHERE name = 'Jogger cargo ripstop Grafito';
+UPDATE products SET image_url = :'store_url' || '/products/casaca-cortaviento-reflectiva-hielo.jpg' WHERE name = 'Casaca cortaviento reflectiva Hielo';
+UPDATE products SET image_url = :'store_url' || '/products/gorra-urbana-bordada-prisma-negra.jpg' WHERE name = 'Gorra urbana bordada Prisma Negra';
+UPDATE products SET image_url = :'store_url' || '/products/polera-polar-termica-para-mascota-celeste.jpg' WHERE name = 'Polera polar térmica para mascota Celeste';
+UPDATE products SET image_url = :'store_url' || '/products/arnes-acolchado-antitirones-menta.jpg' WHERE name = 'Arnés acolchado antitirones Menta';
+UPDATE products SET image_url = :'store_url' || '/products/cama-relajante-tipo-dona-gris-perla.jpg' WHERE name = 'Cama relajante tipo dona Gris Perla';
+UPDATE products SET image_url = :'store_url' || '/products/casaca-impermeable-con-capucha-amarillo.jpg' WHERE name = 'Casaca impermeable con capucha Amarillo';
+UPDATE products SET image_url = :'store_url' || '/products/polera-oversize-streetwear.jpg' WHERE name = 'Polera Oversize Streetwear';
+UPDATE products SET image_url = :'store_url' || '/products/vestido-casual-floral-primavera.jpg' WHERE name = 'Vestido Casual Floral Primavera';
+UPDATE products SET image_url = :'store_url' || '/products/capa-abrigadora-mascotas-polar.jpg' WHERE name = 'Capa Abrigadora Mascotas Polar';
