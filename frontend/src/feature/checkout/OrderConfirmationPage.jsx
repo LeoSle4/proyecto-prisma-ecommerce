@@ -11,12 +11,13 @@ export function OrderConfirmationPage() {
   const [searchParams] = useSearchParams();
   const code = searchParams.get('codigo') || location.state?.code || '';
 
-  const [order, setOrder] = useState(null);
-  const [isLoading, setIsLoading] = useState(Boolean(code));
+  const initialOrder = location.state?.order || null;
+  const [order, setOrder] = useState(initialOrder);
+  const [isLoading, setIsLoading] = useState(Boolean(code) && !initialOrder);
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    if (!code) return undefined;
+    if (!code || initialOrder) return undefined;
     let isCurrentRequest = true;
     setIsLoading(true);
     setError(null);
@@ -36,7 +37,7 @@ export function OrderConfirmationPage() {
     return () => {
       isCurrentRequest = false;
     };
-  }, [code]);
+  }, [code, initialOrder]);
 
   if (!code || error) {
     return (
@@ -67,7 +68,10 @@ export function OrderConfirmationPage() {
     );
   }
 
-  const whatsappMessage = `Hola, acabo de realizar el pedido ${order.code}. Quiero enviar mi comprobante de pago / coordinar la entrega.`;
+  const isPaid = order.paymentStatus === 'PAID';
+  const whatsappMessage = isPaid
+    ? `Hola, acabo de pagar mi pedido ${order.code} (ref. ${order.paymentReference || 'pasarela'}). Quiero coordinar la entrega.`
+    : `Hola, acabo de realizar el pedido ${order.code}. Quiero enviar mi comprobante de pago / coordinar la entrega.`;
 
   return (
     <section className="mx-auto max-w-3xl space-y-6">
@@ -75,8 +79,12 @@ export function OrderConfirmationPage() {
         <span className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-soft">
           <CheckCircle2 className="h-9 w-9 text-emerald" aria-hidden="true" />
         </span>
-        <h1 className="page-title">¡Pedido recibido!</h1>
-        <p className="page-subtitle">Guarda tu código para consultar el estado de tu pedido.</p>
+        <h1 className="page-title">{isPaid ? '¡Pago aprobado y pedido recibido!' : '¡Pedido recibido!'}</h1>
+        <p className="page-subtitle">
+          {isPaid
+            ? 'Tu pago fue confirmado y tu stock quedó reservado. Guarda tu código para hacer seguimiento.'
+            : 'Guarda tu código para consultar el estado de tu pedido.'}
+        </p>
         <p
           className="rounded-xl border border-emerald-border bg-emerald-soft px-5 py-3 font-mono text-xl font-extrabold tracking-wider text-emerald-text"
           aria-label={`Código de pedido ${order.code}`}

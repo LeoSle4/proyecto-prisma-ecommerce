@@ -5,6 +5,14 @@ export const PAYMENT_LABELS = {
   EFECTIVO: 'Efectivo',
 };
 
+export const PAYMENT_STATUS = {
+  PENDING: { label: 'Pago pendiente', badge: 'amber' },
+  PARTIAL: { label: 'Pago parcial', badge: 'cyan' },
+  PAID: { label: 'Pagado', badge: 'emerald' },
+  REFUND_PENDING: { label: 'Reembolso pendiente', badge: 'rose' },
+  NOT_APPLICABLE: { label: 'No aplica', badge: 'neutral' },
+};
+
 export const DELIVERY_SCOPE_LABELS = {
   LOCAL: 'Local (Huánuco)',
   NACIONAL: 'Nacional (provincias)',
