@@ -52,4 +52,26 @@ describe('orderService API', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
     await expect(orderService.createOrder(payload)).rejects.toThrow('Failed to fetch');
   });
+  it('envía datos de pasarela cuando se incluyen en el pedido', async () => {
+    respond({ code: 'WEB-2026-00002', paymentStatus: 'PAID', paymentReference: 'SBX-VISA-1234' }, 201);
+    const order = await orderService.createOrder({
+      ...payload,
+      requestedPaymentMethod: 'YAPE',
+      payment: { walletOperationCode: '0482913' },
+    });
+    const body = JSON.parse(fetch.mock.calls[0][1].body);
+    expect(body.payment).toEqual({ walletOperationCode: '0482913' });
+    expect(order.paymentStatus).toBe('PAID');
+  });
+  it('consulta configuración de pasarela y permite pagar pedido existente', async () => {
+    respond({ provider: 'sandbox', mode: 'SANDBOX' });
+    const config = await orderService.getPaymentGatewayConfig();
+    expect(fetch.mock.calls[0][0]).toContain('/api/public/payments/config');
+    expect(config.provider).toBe('sandbox');
+
+    respond({ orderCode: 'WEB-2026-00001', paymentStatus: 'PAID' });
+    const res = await orderService.payOrder('web-2026-00001', { paymentMethod: 'YAPE', walletOperationCode: '112233' });
+    expect(fetch.mock.calls[0][0]).toContain('/api/public/payments/orders/WEB-2026-00001');
+    expect(res.paymentStatus).toBe('PAID');
+  });
 });

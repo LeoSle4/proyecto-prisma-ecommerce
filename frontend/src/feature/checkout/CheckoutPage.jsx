@@ -14,7 +14,34 @@ import {
   PAYMENT_METHODS,
 } from './checkoutSchema';
 import { OrderSummary } from './components/OrderSummary';
+import { PaymentGatewaySection } from './components/PaymentGatewaySection';
 import { orderService } from './services/orderService';
+
+const EMPTY_CARD = { holderName: '', number: '', expiry: '', cvv: '' };
+
+function validateCardData(cardData) {
+  const errors = {};
+  if (!cardData.holderName || cardData.holderName.trim().length < 3) {
+    errors.holderName = 'Ingresa el nombre del titular de la tarjeta.';
+  }
+  const digits = cardData.number.replace(/\D/g, '');
+  if (digits.length < 13 || digits.length > 19) {
+    errors.number = 'Ingresa un número de tarjeta válido.';
+  }
+  const match = /^(\d{2})\/(\d{2})$/.exec(cardData.expiry.trim());
+  if (!match) {
+    errors.expiry = 'Usa el formato MM/AA.';
+  } else {
+    const month = Number(match[1]);
+    if (month < 1 || month > 12) {
+      errors.expiry = 'Mes inválido (01 a 12).';
+    }
+  }
+  if (!/^\d{3,4}$/.test(cardData.cvv.trim())) {
+    errors.cvv = 'Ingresa 3 o 4 dígitos.';
+  }
+  return errors;
+}
 
 function generateRequestKey() {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) {
@@ -61,6 +88,9 @@ export function CheckoutPage() {
   const toast = useToast();
   useEffect(() => { void refreshCart(); }, [refreshCart]);
   const [submitError, setSubmitError] = useState(null);
+  const [cardData, setCardData] = useState(EMPTY_CARD);
+  const [cardErrors, setCardErrors] = useState({});
+  const [walletOperationCode, setWalletOperationCode] = useState('');
 
   // One key per checkout session: a retry of the same order reuses it so the
   // backend can detect duplicates.
@@ -69,6 +99,7 @@ export function CheckoutPage() {
 
   const {
     register,
+    watch,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm({
@@ -76,6 +107,15 @@ export function CheckoutPage() {
     defaultValues: CHECKOUT_DEFAULT_VALUES,
     mode: 'onTouched',
   });
+
+  const selectedPaymentMethod = watch('paymentMethod');
+
+  function handleCardChange(field, value) {
+    setCardData((prev) => ({ ...prev, [field]: value }));
+    if (cardErrors[field]) {
+      setCardErrors((prev) => ({ ...prev, [field]: undefined }));
+    }
+  }
 
   // Route guard: nothing to check out. Skipped right after a successful order,
   // because clearing the cart must not bounce the user to the catalog.
@@ -87,6 +127,31 @@ export function CheckoutPage() {
 
   async function onSubmit(values) {
     setSubmitError(null);
+
+    let paymentPayload;
+    if (values.paymentMethod === 'TARJETA') {
+      const validationErrors = validateCardData(cardData);
+      if (Object.keys(validationErrors).length > 0) {
+        setCardErrors(validationErrors);
+        setSubmitError('Completa correctamente los datos de la tarjeta para continuar.');
+        return;
+      }
+      const [expMonth, expYear] = cardData.expiry.split('/').map(Number);
+      paymentPayload = {
+        card: {
+          holderName: cardData.holderName.trim(),
+          number: cardData.number.replace(/\D/g, ''),
+          expMonth,
+          expYear: 2000 + expYear,
+          cvv: cardData.cvv.trim(),
+        },
+      };
+    } else if (
+      (values.paymentMethod === 'YAPE' || values.paymentMethod === 'PLIN') &&
+      walletOperationCode.trim()
+    ) {
+      paymentPayload = { walletOperationCode: walletOperationCode.trim() };
+    }
 
     try {
       const checked = await refreshCart();
@@ -105,6 +170,7 @@ export function CheckoutPage() {
         reference: values.reference,
         deliveryScope: values.deliveryScope,
         requestedPaymentMethod: values.paymentMethod,
+        payment: paymentPayload,
         requestKey: requestKeyRef.current,
         items: checked.map((item) => ({
           variantId: item.variantId,
@@ -113,10 +179,11 @@ export function CheckoutPage() {
       });
 
       completedRef.current = true;
+      setCardData(EMPTY_CARD);
       clear();
       navigate(`/checkout/confirmacion?codigo=${encodeURIComponent(order.code)}`, {
         replace: true,
-        state: { code: order.code },
+        state: { code: order.code, order },
       });
     } catch (error) {
       if (error.status === 409 || error.status === 404) await refreshCart();
@@ -205,6 +272,15 @@ export function CheckoutPage() {
             error={errors.paymentMethod?.message}
           />
 
+          <PaymentGatewaySection
+            paymentMethod={selectedPaymentMethod}
+            cardData={cardData}
+            cardErrors={cardErrors}
+            onCardChange={handleCardChange}
+            walletOperationCode={walletOperationCode}
+            onWalletCodeChange={setWalletOperationCode}
+          />
+
           {status === 'loading' && <p role="status">Verificando disponibilidad...</p>}
           {cartError && <div role="alert"><p>{cartError}</p><button type="button" className="btn btn-outline btn-lg" onClick={() => refreshCart()}>Reintentar</button></div>}
           {status === 'ready' && !canCheckout && <p role="alert">Elimina del carrito los productos no disponibles.</p>}
@@ -227,8 +303,10 @@ export function CheckoutPage() {
             {isSubmitting ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                Enviando pedido...
+                {selectedPaymentMethod === 'TARJETA' ? 'Procesando pago...' : 'Enviando pedido...'}
               </>
+            ) : selectedPaymentMethod === 'TARJETA' ? (
+              'Pagar y confirmar pedido'
             ) : (
               'Confirmar pedido'
             )}

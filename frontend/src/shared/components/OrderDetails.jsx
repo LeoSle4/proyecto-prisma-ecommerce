@@ -1,5 +1,6 @@
 import { formatCurrency } from '../utils/formatters';
-import { DELIVERY_SCOPE_LABELS, PAYMENT_LABELS } from '../constants/orders';
+import { DELIVERY_SCOPE_LABELS, PAYMENT_LABELS, PAYMENT_STATUS } from '../constants/orders';
+import { Badge } from './Badge';
 
 function InfoRow({ label, value }) {
   if (!value) return null;
@@ -41,6 +42,10 @@ export function OrderItems({ order }) {
 
 /** Customer, delivery and payment data. */
 export function OrderCustomerInfo({ order }) {
+  const paymentStatusInfo = order.paymentStatus
+    ? PAYMENT_STATUS[order.paymentStatus] || PAYMENT_STATUS.PENDING
+    : null;
+
   return (
     <div className="space-y-3">
       <h2 className="text-sm font-bold text-primary">Datos del pedido</h2>
@@ -54,6 +59,15 @@ export function OrderCustomerInfo({ order }) {
           label="Método de pago"
           value={PAYMENT_LABELS[order.requestedPaymentMethod] || order.requestedPaymentMethod}
         />
+        {paymentStatusInfo && (
+          <div className="flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+            <dt className="text-gray-500">Estado de pago</dt>
+            <dd className="sm:text-right">
+              <Badge variant={paymentStatusInfo.badge}>{paymentStatusInfo.label}</Badge>
+            </dd>
+          </div>
+        )}
+        <InfoRow label="Referencia de pago" value={order.paymentReference} />
       </dl>
     </div>
   );
