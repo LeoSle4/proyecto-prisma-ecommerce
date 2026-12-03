@@ -32,4 +32,7 @@ export const env = {
   systemUserId: process.env.ECOMMERCE_SYSTEM_USER_ID
     ? Number(process.env.ECOMMERCE_SYSTEM_USER_ID)
     : null,
+  paymentGatewayProvider: (process.env.PAYMENT_GATEWAY_PROVIDER || 'sandbox').toLowerCase(),
+  paymentGatewaySecretKey: process.env.PAYMENT_GATEWAY_SECRET_KEY || '',
+  paymentGatewayPublicKey: process.env.PAYMENT_GATEWAY_PUBLIC_KEY || '',
 };

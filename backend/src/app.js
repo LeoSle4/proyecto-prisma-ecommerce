@@ -4,6 +4,7 @@ import { env } from './config/env.js';
 import { checkDbConnection } from './config/db.js';
 import { catalogRouter } from './routes/catalogRoutes.js';
 import { orderRouter } from './routes/orderRoutes.js';
+import { paymentRouter } from './routes/paymentRoutes.js';
 import { HttpError } from './utils/mappers.js';
 
 export function createApp() {
@@ -39,6 +40,7 @@ export function createApp() {
 
   app.use('/api/public/catalog', catalogRouter);
   app.use('/api/public/orders', orderRouter);
+  app.use('/api/public/payments', paymentRouter);
 
   app.use((_req, res) => {
     res.status(404).json({ message: 'Ruta no encontrada' });

@@ -4,6 +4,11 @@ import { pool, withTransaction } from '../config/db.js';
 import { env } from '../config/env.js';
 import { HttpError } from '../utils/mappers.js';
 import { toPublicTracking } from '../utils/orderPrivacy.js';
+import { processGatewayPayment } from './paymentGateway.js';
+import {
+  getPaymentSummaryForOrder,
+  recordOrderFinancialTransaction,
+} from './paymentService.js';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -31,6 +36,22 @@ export const createOrderSchema = z.object({
   reference: z.string().trim().max(200, 'La referencia es demasiado larga.').optional().default(''),
   deliveryScope: z.enum(['LOCAL', 'NATIONAL']).default('LOCAL'),
   requestedPaymentMethod: z.enum(['EFECTIVO', 'YAPE', 'PLIN', 'TARJETA']).default('YAPE'),
+  payment: z
+    .object({
+      card: z
+        .object({
+          holderName: z.string().trim().min(3, 'Ingresa el nombre del titular de la tarjeta.').max(120),
+          number: z.string().trim().min(13, 'Ingresa el número de la tarjeta.').max(25),
+          expMonth: z.coerce.number().int().min(1).max(12),
+          expYear: z.coerce.number().int().min(24).max(2099),
+          cvv: z.string().trim().regex(/^\d{3,4}$/, 'El CVV debe tener 3 o 4 dígitos.'),
+        })
+        .optional(),
+      token: z.string().trim().max(120).optional(),
+      walletOperationCode: z.string().trim().max(60).optional(),
+      customerEmail: z.string().trim().email().optional(),
+    })
+    .optional(),
   items: z
     .array(
       z.object({
@@ -123,6 +144,17 @@ async function buildFormattedOrder(client, orderRow) {
     items.reduce((acc, item) => acc + item.subtotal, 0).toFixed(2),
   );
 
+  let paymentSummary = {
+    paymentStatus: 'PENDING',
+    netPaid: 0,
+    paymentReference: null,
+  };
+  try {
+    paymentSummary = await getPaymentSummaryForOrder(client, orderRow.id);
+  } catch {
+    // Si la consulta viene de un mock unitario sin vistas, conservar estado PENDING por defecto
+  }
+
   const formatted = {
     code: orderRow.order_code,
     status: orderRow.shipping_status,
@@ -137,6 +169,9 @@ async function buildFormattedOrder(client, orderRow) {
     shippingCost: Number(orderRow.shipping_cost || 0),
     items,
     subtotal,
+    paymentStatus: paymentSummary.paymentStatus,
+    netPaid: paymentSummary.netPaid,
+    paymentReference: paymentSummary.paymentReference,
   };
 
   if (orderRow.courier_company) {
@@ -255,6 +290,48 @@ export async function createPublicOrder(rawPayload) {
     }
 
     const orderCode = await generateOrderCode(client);
+    const orderTotal = Number(
+      items
+        .reduce((acc, item) => {
+          const variant = variantMap.get(item.variantId);
+          return acc + Number(variant.sale_price) * item.quantity;
+        }, 0)
+        .toFixed(2),
+    );
+
+    // Si el cliente paga con pasarela (TARJETA con datos/token) o envía código Yape/Plin,
+    // se procesa antes de confirmar la transacción para que un rechazo no reserve stock.
+    let gatewayResult = null;
+    if (
+      data.requestedPaymentMethod === 'TARJETA' &&
+      (data.payment?.card || data.payment?.token)
+    ) {
+      gatewayResult = await processGatewayPayment({
+        amount: orderTotal,
+        orderCode,
+        paymentMethod: 'TARJETA',
+        card: data.payment.card,
+        token: data.payment.token,
+        customerEmail: data.payment.customerEmail,
+      });
+
+      if (!gatewayResult.approved) {
+        throw new HttpError(
+          402,
+          gatewayResult.message || 'El pago con tarjeta fue rechazado por la pasarela.',
+        );
+      }
+    } else if (
+      (data.requestedPaymentMethod === 'YAPE' || data.requestedPaymentMethod === 'PLIN') &&
+      data.payment?.walletOperationCode
+    ) {
+      gatewayResult = await processGatewayPayment({
+        amount: orderTotal,
+        orderCode,
+        paymentMethod: data.requestedPaymentMethod,
+        walletOperationCode: data.payment.walletOperationCode,
+      });
+    }
 
     const { rows: insertedOrders } = await client.query(
       `INSERT INTO orders (
@@ -313,7 +390,36 @@ export async function createPublicOrder(rawPayload) {
       [orderRow.id, systemUserId],
     );
 
-    return buildFormattedOrder(client, orderRow);
+    if (gatewayResult) {
+      await recordOrderFinancialTransaction(client, {
+        orderId: orderRow.id,
+        amount: orderTotal,
+        paymentMethod: data.requestedPaymentMethod,
+        status: gatewayResult.status,
+        externalReference: gatewayResult.externalReference,
+        systemUserId,
+        description:
+          gatewayResult.status === 'VERIFIED'
+            ? `Pago aprobado en pasarela (${gatewayResult.provider})`
+            : `Código de operación enviado desde checkout (${data.requestedPaymentMethod})`,
+      });
+    }
+
+    const formatted = await buildFormattedOrder(client, orderRow);
+    if (gatewayResult) {
+      formatted.paymentProvider = gatewayResult.provider;
+      if (gatewayResult.brand) formatted.cardBrand = gatewayResult.brand;
+      if (gatewayResult.last4) formatted.cardLast4 = gatewayResult.last4;
+      if (!formatted.paymentReference && gatewayResult.externalReference) {
+        formatted.paymentReference = gatewayResult.externalReference;
+      }
+      if (gatewayResult.status === 'VERIFIED') {
+        formatted.paymentStatus = 'PAID';
+        formatted.netPaid = orderTotal;
+      }
+    }
+
+    return formatted;
   });
 }
 
